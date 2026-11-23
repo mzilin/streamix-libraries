@@ -43,11 +43,15 @@ public class ApiKeyFilter extends OncePerRequestFilter {
         }
 
         byte[] providedBytes = providedKey.getBytes(StandardCharsets.UTF_8);
-
         boolean valid = false;
 
         for (String expectedKey : securityProperties.inboundKeys().values()) {
-            valid |= MessageDigest.isEqual(expectedKey.getBytes(StandardCharsets.UTF_8), providedBytes);
+            if (expectedKey.isBlank()) {
+                continue;
+            }
+
+            byte[] expectedBytes = expectedKey.getBytes(StandardCharsets.UTF_8);
+            valid |= MessageDigest.isEqual(expectedBytes, providedBytes);
         }
 
         return valid;

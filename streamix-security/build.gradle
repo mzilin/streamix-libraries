@@ -4,7 +4,7 @@ dependencies {
 
     // Spring Boot
     implementation 'org.springframework.boot:spring-boot-autoconfigure'
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    api 'org.springframework.boot:spring-boot-starter-security'
 
     // Configuration
     compileOnly 'org.projectlombok:lombok'
