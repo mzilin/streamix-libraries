@@ -13,11 +13,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
+import static com.mariuszilinskas.streamix.security.constant.Headers.API_KEY_HEADER;
+
 @NullMarked
 @RequiredArgsConstructor
 public class ApiKeyFilter extends OncePerRequestFilter {
-
-    private static final String API_KEY_HEADER = "X-API-Key";
 
     private final SecurityProperties securityProperties;
 
