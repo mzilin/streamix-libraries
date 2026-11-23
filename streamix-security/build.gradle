@@ -1,4 +1,7 @@
 dependencies {
+    // Streamix
+    implementation project(':streamix-web-commons')
+
     // Spring Boot
     implementation 'org.springframework.boot:spring-boot-autoconfigure'
     implementation 'org.springframework.boot:spring-boot-starter-web'

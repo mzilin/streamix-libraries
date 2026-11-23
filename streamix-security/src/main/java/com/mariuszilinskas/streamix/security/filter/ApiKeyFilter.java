@@ -13,7 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-import static com.mariuszilinskas.streamix.security.constant.Headers.API_KEY_HEADER;
+import static com.mariuszilinskas.streamix.web.constant.Headers.API_KEY_HEADER;
 
 @NullMarked
 @RequiredArgsConstructor

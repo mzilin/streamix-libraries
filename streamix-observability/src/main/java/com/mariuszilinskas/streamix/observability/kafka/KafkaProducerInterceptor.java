@@ -1,6 +1,7 @@
 package com.mariuszilinskas.streamix.observability.kafka;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import org.apache.kafka.clients.producer.ProducerInterceptor;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.jspecify.annotations.NonNull;
@@ -19,12 +20,12 @@ public final class KafkaProducerInterceptor implements ProducerInterceptor<Objec
 
         if (correlationId != null) {
             record.headers().add(
-                    LogContext.CORRELATION_ID_HEADER,
+                    Headers.CORRELATION_ID_HEADER,
                     correlationId.getBytes(StandardCharsets.UTF_8)
             );
         }
         if (userId != null) {
-            record.headers().add(LogContext.USER_ID_HEADER, userId.getBytes(StandardCharsets.UTF_8));
+            record.headers().add(Headers.USER_ID_HEADER, userId.getBytes(StandardCharsets.UTF_8));
         }
 
         return record;

@@ -2,6 +2,7 @@ package com.mariuszilinskas.streamix.observability.kafka;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
@@ -34,9 +35,9 @@ public final class KafkaConsumerInterceptor implements RecordInterceptor<Object,
         previousContextHolder.set(MDC.getCopyOfContextMap());
 
         String correlationId = LogContextManager.resolveCorrelationId(
-                headerValue(record, LogContext.CORRELATION_ID_HEADER)
+                headerValue(record, Headers.CORRELATION_ID_HEADER)
         );
-        String userId = headerValue(record, LogContext.USER_ID_HEADER);
+        String userId = headerValue(record, Headers.USER_ID_HEADER);
 
         LogContextManager.put(LogContext.MDC_CORRELATION_ID, correlationId);
         LogContextManager.put(LogContext.MDC_USER_ID, userId);
