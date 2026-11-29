@@ -17,6 +17,7 @@ dependencies {
 
     // Configuration
     implementation 'io.confluent:kafka-avro-serializer:8.4.1'
+    implementation 'tools.jackson.core:jackson-databind'
     annotationProcessor 'org.projectlombok:lombok'
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 

@@ -6,6 +6,8 @@ import com.mariuszilinskas.streamix.security.properties.SecurityProperties;
 import com.mariuszilinskas.streamix.security.service.OutboundApiKeyServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -14,21 +16,21 @@ import static org.mockito.Mockito.mock;
 
 class StreamixSecurityAutoConfigurationTest {
 
-    private static final String SECURITY_AUTO_CONFIGURATION =
-            "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration";
+    private final WebApplicationContextRunner contextRunner =
+            new WebApplicationContextRunner()
+                    .withConfiguration(AutoConfigurations.of(
+                            SecurityAutoConfiguration.class,
+                            ServletWebSecurityAutoConfiguration.class,
+                            StreamixSecurityAutoConfiguration.class
+                    ));
 
-    private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(StreamixSecurityAutoConfiguration.class));
-
-    private final WebApplicationContextRunner securityContextRunner;
-
-    StreamixSecurityAutoConfigurationTest() throws ClassNotFoundException {
-        securityContextRunner = new WebApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(
-                        Class.forName(SECURITY_AUTO_CONFIGURATION),
-                        StreamixSecurityAutoConfiguration.class
-                ));
-    }
+    private final WebApplicationContextRunner securityContextRunner =
+            new WebApplicationContextRunner()
+                    .withConfiguration(AutoConfigurations.of(
+                            SecurityAutoConfiguration.class,
+                            ServletWebSecurityAutoConfiguration.class,
+                            StreamixSecurityAutoConfiguration.class
+                    ));
 
     @Test
     void registersApiKeyFilterWhenInboundKeysAreConfigured() {
