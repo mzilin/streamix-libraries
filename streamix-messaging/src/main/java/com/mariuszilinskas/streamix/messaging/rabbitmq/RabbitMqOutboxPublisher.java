@@ -44,9 +44,7 @@ public class RabbitMqOutboxPublisher implements OutboxPublisher {
         try {
             body = objectMapper.writeValueAsBytes(event.getPayloadJson());
         } catch (JsonProcessingException ex) {
-            throw new OutboxPublicationException(
-                    "Failed to serialize payload for outbox event [id: " + event.getId() + "]", ex
-            );
+            throw new OutboxPublicationException(event.getId(), "failed to serialize payload", ex);
         }
 
         Message message = MessageBuilder
@@ -61,34 +59,23 @@ public class RabbitMqOutboxPublisher implements OutboxPublisher {
             CorrelationData.Confirm confirm = correlation.getFuture().get(confirmTimeoutMs, TimeUnit.MILLISECONDS);
 
             if (!confirm.ack()) {
-                throw new OutboxPublicationException(
-                        "RabbitMQ nacked outbox event [id: " + event.getId() + "]: " + confirm.reason()
-                );
+                throw new OutboxPublicationException(event.getId(), "RabbitMQ nacked: " + confirm.reason());
             }
 
             ReturnedMessage returned = correlation.getReturned();
             if (returned != null) {
-                throw new OutboxPublicationException(
-                        "RabbitMQ returned unroutable message for outbox event [id: " + event.getId()
-                                + "], replyCode: " + returned.getReplyCode()
-                                + ", replyText: " + returned.getReplyText()
-                );
+                throw new OutboxPublicationException(event.getId(),
+                        "RabbitMQ returned unroutable message, replyCode: " + returned.getReplyCode()
+                                + ", replyText: " + returned.getReplyText());
             }
         } catch (TimeoutException ex) {
-            throw new OutboxPublicationException(
-                    "RabbitMQ confirm timed out for outbox event [id: " + event.getId() + "]", ex
-            );
+            throw new OutboxPublicationException(event.getId(), "RabbitMQ confirm timed out", ex);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new OutboxPublicationException(
-                    "Interrupted while awaiting RabbitMQ confirmation for outbox event [id: " + event.getId() + "]",
-                    ex
-            );
+            throw new OutboxPublicationException(event.getId(), "interrupted while awaiting RabbitMQ confirmation", ex);
         } catch (ExecutionException ex) {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-            throw new OutboxPublicationException(
-                    "Failed to publish outbox event to RabbitMQ [id: " + event.getId() + "]", cause
-            );
+            throw new OutboxPublicationException(event.getId(), "RabbitMQ publish failed", cause);
         }
     }
 

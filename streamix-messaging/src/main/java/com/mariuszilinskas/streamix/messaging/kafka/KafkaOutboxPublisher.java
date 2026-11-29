@@ -31,21 +31,13 @@ public class KafkaOutboxPublisher implements OutboxPublisher {
             kafkaTemplate.send(event.getTopic(), event.getAggregateId().toString(), event.getPayloadBytes())
                     .get(publishTimeoutMs, TimeUnit.MILLISECONDS);
         } catch (TimeoutException ex) {
-            throw new OutboxPublicationException(
-                    "Kafka publish timed out for outbox event [id: " + event.getId() + "]", ex
-            );
+            throw new OutboxPublicationException(event.getId(), "Kafka publish timed out", ex);
         } catch (ExecutionException ex) {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-            throw new OutboxPublicationException(
-                    "Kafka publication failed for outbox event [id: " + event.getId() + "]: " + cause.getMessage(),
-                    cause
-            );
+            throw new OutboxPublicationException(event.getId(), "Kafka publish failed: " + cause.getMessage(), cause);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new OutboxPublicationException(
-                    "Interrupted while awaiting Kafka acknowledgement for outbox event [id: " + event.getId() + "]",
-                    ex
-            );
+            throw new OutboxPublicationException(event.getId(), "interrupted while awaiting Kafka acknowledgement", ex);
         }
     }
 
