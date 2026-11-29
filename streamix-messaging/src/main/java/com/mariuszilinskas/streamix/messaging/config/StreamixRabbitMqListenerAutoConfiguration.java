@@ -1,6 +1,5 @@
 package com.mariuszilinskas.streamix.messaging.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
@@ -11,8 +10,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 
 @AutoConfiguration
-@ConditionalOnClass({RabbitTemplate.class, ObjectMapper.class})
-@ConditionalOnProperty(prefix = "streamix.messaging.rabbitmq.listener", name = "enabled", havingValue = "true")
+@ConditionalOnClass({RabbitTemplate.class, JacksonJsonMessageConverter.class})
+@ConditionalOnProperty(
+        prefix = "streamix.messaging.rabbitmq.listener",
+        name = "enabled",
+        havingValue = "true"
+)
 public class StreamixRabbitMqListenerAutoConfiguration {
 
     @Bean
