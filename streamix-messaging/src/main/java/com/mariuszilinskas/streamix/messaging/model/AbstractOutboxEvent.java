@@ -1,3 +1,4 @@
+
 package com.mariuszilinskas.streamix.messaging.model;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,10 +16,6 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Shared JPA mapping for outbox events.
- * Payload contains publishing bytes; payloadJson is diagnostic only.
- */
 @MappedSuperclass
 @Getter
 public abstract class AbstractOutboxEvent {
@@ -30,17 +27,11 @@ public abstract class AbstractOutboxEvent {
     @Column(updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "aggregate_type", nullable = false, length = 100)
-    private String aggregateType;
-
     @Column(name = "aggregate_id", nullable = false)
-    private String aggregateId;
+    private UUID aggregateId;
 
     @Column(name = "event_type", nullable = false, length = 150)
     private String eventType;
-
-    @Column(name = "event_version", nullable = false)
-    private int eventVersion;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -93,33 +84,45 @@ public abstract class AbstractOutboxEvent {
     private UUID claimToken;
 
     protected AbstractOutboxEvent(
-            String aggregateType,
-            String aggregateId,
+            UUID aggregateId,
             String eventType,
-            int eventVersion,
-            OutboxDestination destination,
             String topic,
-            String routingKey,
-            String exchangeName,
             byte[] payloadBytes,
             JsonNode payloadJson,
             Integer schemaId,
             Instant createdAt
     ) {
-        this.aggregateType = aggregateType;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
-        this.eventVersion = eventVersion;
-        this.destination = destination;
+        this.destination = OutboxDestination.KAFKA;
         this.topic = topic;
-        this.routingKey = routingKey;
-        this.exchangeName = exchangeName;
         this.payloadBytes = payloadBytes.clone();
-        this.payloadJson = payloadJson == null ? null : payloadJson.deepCopy();
+        this.payloadJson = payloadJson.deepCopy();
         this.schemaId = schemaId;
+        initializeTimestamps(createdAt);
+    }
+
+    protected AbstractOutboxEvent(
+            UUID aggregateId,
+            String eventType,
+            String exchangeName,
+            String routingKey,
+            JsonNode payloadJson,
+            Instant createdAt
+    ) {
+        this.aggregateId = aggregateId;
+        this.eventType = eventType;
+        this.destination = OutboxDestination.RABBITMQ;
+        this.exchangeName = exchangeName;
+        this.routingKey = routingKey;
+        this.payloadJson = payloadJson.deepCopy();
+        initializeTimestamps(createdAt);
+    }
+
+    private void initializeTimestamps(Instant createdAt) {
         this.createdAt = createdAt;
-        this.attempts = 0;
         this.nextAttemptAt = createdAt;
+        this.attempts = 0;
     }
 
     public byte[] getPayloadBytes() {
