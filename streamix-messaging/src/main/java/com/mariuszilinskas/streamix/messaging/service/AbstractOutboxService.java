@@ -1,69 +1,141 @@
 package com.mariuszilinskas.streamix.messaging.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
 import com.mariuszilinskas.streamix.messaging.repository.OutboxEventRepositoryBase;
+import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Both save variants use MANDATORY propagation — they must be called within an existing transaction
- * so the domain write and outbox insert commit atomically. Calling outside a transaction throws
- * IllegalTransactionStateException at the call site.
- */
+import java.nio.ByteBuffer;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+@RequiredArgsConstructor
 public abstract class AbstractOutboxService<T extends AbstractOutboxEvent> implements OutboxService {
 
+    private static final byte CONFLUENT_MAGIC_BYTE = 0;
+    private static final int CONFLUENT_HEADER_SIZE = 5;
+
     private final OutboxEventRepositoryBase<T> repository;
+    private final ObjectMapper objectMapper;
+    private final KafkaAvroSerializer kafkaAvroSerializer;
+    private final Clock clock;
 
-    protected AbstractOutboxService(OutboxEventRepositoryBase<T> repository) {
-        this.repository = repository;
-    }
-
-    protected abstract T createEvent();
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void save(
-            OutboxDestination destination,
-            String aggregateType,
-            String aggregateId,
+    protected abstract T createEvent(
+            UUID aggregateId,
             String eventType,
-            int eventVersion,
-            String topic,
-            byte[] payload
-    ) {
-        save(destination, aggregateType, aggregateId, eventType, eventVersion, topic, payload, null, null);
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void save(
             OutboxDestination destination,
-            String aggregateType,
-            String aggregateId,
-            String eventType,
-            int eventVersion,
             String topic,
+            String routingKey,
+            String exchangeName,
             byte[] payload,
             JsonNode payloadJson,
-            Integer schemaId
+            Integer schemaId,
+            Instant createdAt
+    );
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveKafka(
+            UUID aggregateId,
+            String eventType,
+            String topic,
+            Object payload
     ) {
-        T event = createEvent();
-        event.setDestination(destination);
-        event.setAggregateType(aggregateType);
-        event.setAggregateId(aggregateId);
-        event.setEventType(eventType);
-        event.setEventVersion(eventVersion);
-        if (destination == OutboxDestination.KAFKA) {
-            event.setTopic(topic);
-        } else {
-            event.setRoutingKey(topic);
-        }
-        event.setPayload(payload);
-        event.setPayloadJson(payloadJson);
-        event.setSchemaId(schemaId);
+        validateCommonFields(aggregateId, eventType);
+        requireNotBlank(topic, "Kafka topic");
+        Objects.requireNonNull(payload, "payload");
+
+        byte[] serializedPayload = Objects.requireNonNull(
+                kafkaAvroSerializer.serialize(topic, payload),
+                "Serialized Kafka payload"
+        );
+
+        int schemaId = extractSchemaId(serializedPayload);
+
+        T event = createEvent(
+                aggregateId,
+                eventType,
+                OutboxDestination.KAFKA,
+                topic,
+                null,
+                null,
+                serializedPayload,
+                null,
+                schemaId,
+                Instant.now(clock)
+        );
+
         repository.save(event);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveRabbitMq(
+            UUID aggregateId,
+            String eventType,
+            String exchangeName,
+            String routingKey,
+            Object payload
+    ) {
+        validateCommonFields(aggregateId, eventType);
+        requireNotBlank(routingKey, "RabbitMQ routing key");
+        requireNotBlankIfPresent(exchangeName, "RabbitMQ exchange name");
+        Objects.requireNonNull(payload, "payload");
+
+        try {
+            byte[] serializedPayload = objectMapper.writeValueAsBytes(payload);
+            JsonNode payloadJson = objectMapper.valueToTree(payload);
+
+            T event = createEvent(
+                    aggregateId,
+                    eventType,
+                    OutboxDestination.RABBITMQ,
+                    null,
+                    routingKey,
+                    exchangeName,
+                    serializedPayload,
+                    payloadJson,
+                    null,
+                    Instant.now(clock)
+            );
+
+            repository.save(event);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Failed to serialize RabbitMQ payload", e);
+        }
+    }
+
+    private int extractSchemaId(byte[] payload) {
+        if (payload.length < CONFLUENT_HEADER_SIZE || payload[0] != CONFLUENT_MAGIC_BYTE) {
+            throw new IllegalStateException("Invalid Confluent Avro wire-format payload");
+        }
+
+        return ByteBuffer.wrap(payload, 1, Integer.BYTES).getInt();
+    }
+
+    private void validateCommonFields(UUID aggregateId, String eventType) {
+        Objects.requireNonNull(aggregateId, "aggregateId");
+        requireNotBlank(eventType, "eventType");
+    }
+
+    private void requireNotBlank(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank");
+        }
+    }
+
+    private void requireNotBlankIfPresent(String value, String fieldName) {
+        if (value != null && value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank");
+        }
     }
 
 }
