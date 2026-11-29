@@ -5,9 +5,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-@ConfigurationProperties(prefix = "outbox.relay.rabbitmq")
+@ConfigurationProperties(prefix = "streamix.outbox.relay.rabbitmq")
 @Validated
-public record OutboxRabbitMqProperties(
+public record OutboxRelayRabbitMqProperties(
         @DefaultValue("5000")
         @Min(value = 1, message = "confirmTimeoutMs must be at least 1")
         long confirmTimeoutMs

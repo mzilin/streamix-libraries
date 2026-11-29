@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-@ConfigurationProperties(prefix = "outbox.relay")
+@ConfigurationProperties(prefix = "streamix.outbox.relay")
 @Validated
 public record OutboxRelayProperties(
         @DefaultValue("50")

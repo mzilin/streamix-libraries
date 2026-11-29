@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.Map;
 
-@ConfigurationProperties(prefix = "security")
+@ConfigurationProperties(prefix = "streamix.security")
 public record SecurityProperties(
         Map<String, String> inboundKeys,
         Map<String, String> outboundKeys

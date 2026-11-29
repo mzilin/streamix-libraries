@@ -23,8 +23,8 @@ class StreamixCryptographyAutoConfigurationTest {
     void registersLocalKeyServiceWhenProviderIsLocal() {
         contextRunner
                 .withPropertyValues(
-                        "cryptography.provider=local",
-                        "cryptography.encryption-key=" + DUMMY_KEY
+                        "streamix.cryptography.provider=local",
+                        "streamix.cryptography.encryption-key=" + DUMMY_KEY
                 )
                 .run(context -> {
                     assertThat(context).hasSingleBean(FieldEncryptionService.class);
@@ -37,9 +37,9 @@ class StreamixCryptographyAutoConfigurationTest {
     void registersKmsServiceWhenProviderIsKms() {
         contextRunner
                 .withPropertyValues(
-                        "cryptography.provider=kms",
-                        "cryptography.kms-key-id=" + DUMMY_KMS_KEY_ID,
-                        "cryptography.aws-region=eu-west-1"
+                        "streamix.cryptography.provider=kms",
+                        "streamix.cryptography.kms-key-id=" + DUMMY_KMS_KEY_ID,
+                        "streamix.cryptography.aws-region=eu-west-1"
                 )
                 .withBean(KmsClient.class, () -> mock(KmsClient.class))
                 .run(context -> {
@@ -53,7 +53,7 @@ class StreamixCryptographyAutoConfigurationTest {
     void doesNotRegisterServiceWhenProviderIsNotConfigured() {
         contextRunner
                 .withPropertyValues(
-                        "cryptography.encryption-key=" + DUMMY_KEY
+                        "streamix.cryptography.encryption-key=" + DUMMY_KEY
                 )
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(FieldEncryptionService.class);
@@ -63,7 +63,7 @@ class StreamixCryptographyAutoConfigurationTest {
     @Test
     void doesNotRegisterServiceWhenProviderIsUnknown() {
         contextRunner
-                .withPropertyValues("cryptography.provider=unknown")
+                .withPropertyValues("streamix.cryptography.provider=unknown")
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(FieldEncryptionService.class);
                 });

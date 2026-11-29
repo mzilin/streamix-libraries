@@ -33,7 +33,7 @@ class StreamixSecurityAutoConfigurationTest {
     @Test
     void registersApiKeyFilterWhenInboundKeysAreConfigured() {
         contextRunner
-                .withPropertyValues("security.inbound-keys.gateway=dummy-api-key")
+                .withPropertyValues("streamix.security.inbound-keys.gateway=dummy-api-key")
                 .run(context -> assertThat(context).hasSingleBean(ApiKeyFilter.class));
     }
 
@@ -46,7 +46,7 @@ class StreamixSecurityAutoConfigurationTest {
     @Test
     void doesNotRegisterApiKeyFilterWhenBeanAlreadyExists() {
         contextRunner
-                .withPropertyValues("security.inbound-keys.gateway=dummy-api-key")
+                .withPropertyValues("streamix.security.inbound-keys.gateway=dummy-api-key")
                 .withBean(ApiKeyFilter.class, () -> new ApiKeyFilter(new SecurityProperties(null, null)))
                 .run(context -> assertThat(context).hasSingleBean(ApiKeyFilter.class));
     }
@@ -54,7 +54,7 @@ class StreamixSecurityAutoConfigurationTest {
     @Test
     void registersOutboundApiKeyServiceWhenOutboundKeysAreConfigured() {
         contextRunner
-                .withPropertyValues("security.outbound-keys.service-b=dummy-outbound-key")
+                .withPropertyValues("streamix.security.outbound-keys.service-b=dummy-outbound-key")
                 .run(context -> assertThat(context).hasSingleBean(OutboundApiKeyServiceImpl.class));
     }
 
@@ -67,7 +67,7 @@ class StreamixSecurityAutoConfigurationTest {
     @Test
     void doesNotRegisterOutboundApiKeyServiceWhenBeanAlreadyExists() {
         contextRunner
-                .withPropertyValues("security.outbound-keys.service-b=dummy-outbound-key")
+                .withPropertyValues("streamix.security.outbound-keys.service-b=dummy-outbound-key")
                 .withBean(OutboundApiKeyServiceImpl.class, () -> new OutboundApiKeyServiceImpl(new SecurityProperties(null, null)))
                 .run(context -> assertThat(context).hasSingleBean(OutboundApiKeyServiceImpl.class));
     }

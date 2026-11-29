@@ -1,6 +1,6 @@
 package com.mariuszilinskas.streamix.messaging.config;
 
-import com.mariuszilinskas.streamix.messaging.properties.OutboxRabbitMqProperties;
+import com.mariuszilinskas.streamix.messaging.properties.OutboxRelayRabbitMqProperties;
 import com.mariuszilinskas.streamix.messaging.rabbitmq.RabbitMqOutboxPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Bean;
 
 @Slf4j
 @AutoConfiguration(after = StreamixOutboxAutoConfiguration.class)
-@EnableConfigurationProperties(OutboxRabbitMqProperties.class)
+@EnableConfigurationProperties(OutboxRelayRabbitMqProperties.class)
 @ConditionalOnClass(RabbitTemplate.class)
 public class StreamixOutboxRabbitAutoConfiguration {
 
@@ -35,7 +35,7 @@ public class StreamixOutboxRabbitAutoConfiguration {
     @ConditionalOnMissingBean(RabbitMqOutboxPublisher.class)
     public RabbitMqOutboxPublisher rabbitMqOutboxPublisher(
             @Qualifier("outboxRabbitTemplate") RabbitTemplate outboxRabbitTemplate,
-            OutboxRabbitMqProperties properties
+            OutboxRelayRabbitMqProperties properties
     ) {
         return new RabbitMqOutboxPublisher(outboxRabbitTemplate, properties.confirmTimeoutMs());
     }

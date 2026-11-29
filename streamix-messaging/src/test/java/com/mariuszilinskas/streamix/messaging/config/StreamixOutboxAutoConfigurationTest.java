@@ -37,13 +37,12 @@ class StreamixOutboxAutoConfigurationTest {
     void registersOutboxRelayProperties_withCustomValues() {
         contextRunner
                 .withPropertyValues(
-                        "outbox.relay.batch-size=25",
-                        "outbox.relay.max-attempts=5",
-                        "outbox.relay.lease-duration-ms=60000"
+                        "streamix.outbox.relay.batch-size=25",
+                        "streamix.outbox.relay.max-attempts=5",
+                        "streamix.outbox.relay.lease-duration-ms=60000"
                 )
                 .run(context -> {
-                    OutboxRelayProperties props =
-                            context.getBean(OutboxRelayProperties.class);
+                    OutboxRelayProperties props = context.getBean(OutboxRelayProperties.class);
 
                     assertThat(props.batchSize()).isEqualTo(25);
                     assertThat(props.maxAttempts()).isEqualTo(5);

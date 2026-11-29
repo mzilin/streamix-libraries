@@ -20,14 +20,14 @@ public class StreamixCryptographyAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(FieldEncryptionService.class)
-    @ConditionalOnProperty(prefix = "cryptography", name = "provider", havingValue = "local")
+    @ConditionalOnProperty(prefix = "streamix.cryptography", name ="provider", havingValue = "local")
     public FieldEncryptionService localFieldEncryptionService(CryptographyProperties properties) {
         return new LocalKeyFieldEncryptionServiceImpl(properties.encryptionKey());
     }
 
     @Bean
     @ConditionalOnMissingBean(KmsClient.class)
-    @ConditionalOnProperty(prefix = "cryptography", name = "provider", havingValue = "kms")
+    @ConditionalOnProperty(prefix = "streamix.cryptography", name ="provider", havingValue = "kms")
     public KmsClient kmsClient(CryptographyProperties properties) {
         return KmsClient.builder()
                 .region(Region.of(properties.awsRegion()))
@@ -36,7 +36,7 @@ public class StreamixCryptographyAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(FieldEncryptionService.class)
-    @ConditionalOnProperty(prefix = "cryptography", name = "provider", havingValue = "kms")
+    @ConditionalOnProperty(prefix = "streamix.cryptography", name ="provider", havingValue = "kms")
     public FieldEncryptionService kmsFieldEncryptionService(
             KmsClient kmsClient,
             CryptographyProperties properties
@@ -46,7 +46,7 @@ public class StreamixCryptographyAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(DeterministicHashService.class)
-    @ConditionalOnProperty(prefix = "cryptography", name = "hmac-key")
+    @ConditionalOnProperty(prefix = "streamix.cryptography", name ="hmac-key")
     public DeterministicHashService blindIndexService(CryptographyProperties properties) {
         return new HmacSha256HashService(properties.hmacKey());
     }

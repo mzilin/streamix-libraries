@@ -46,7 +46,7 @@ class StreamixOutboxRabbitAutoConfigurationTest {
     void usesConfiguredTimeout() {
         contextRunner
                 .withBean(ConnectionFactory.class, () -> mock(ConnectionFactory.class))
-                .withPropertyValues("outbox.relay.rabbitmq.confirm-timeout-ms=3000")
+                .withPropertyValues("streamix.outbox.relay.rabbitmq.confirm-timeout-ms=3000")
                 .run(context -> assertThat(context).hasSingleBean(RabbitMqOutboxPublisher.class));
     }
 

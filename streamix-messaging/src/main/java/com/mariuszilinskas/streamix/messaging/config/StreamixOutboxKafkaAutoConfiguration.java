@@ -1,7 +1,7 @@
 package com.mariuszilinskas.streamix.messaging.config;
 
 import com.mariuszilinskas.streamix.messaging.kafka.KafkaOutboxPublisher;
-import com.mariuszilinskas.streamix.messaging.properties.OutboxKafkaProperties;
+import com.mariuszilinskas.streamix.messaging.properties.OutboxRelayKafkaProperties;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -25,7 +25,7 @@ import java.util.Map;
         KafkaTemplate.class,
         KafkaProperties.class
 })
-@EnableConfigurationProperties(OutboxKafkaProperties.class)
+@EnableConfigurationProperties(OutboxRelayKafkaProperties.class)
 public class StreamixOutboxKafkaAutoConfiguration {
 
     @Bean
@@ -44,7 +44,7 @@ public class StreamixOutboxKafkaAutoConfiguration {
     @ConditionalOnMissingBean(KafkaOutboxPublisher.class)
     public KafkaOutboxPublisher kafkaOutboxPublisher(
             @Qualifier("outboxKafkaTemplate") KafkaTemplate<String, byte[]> kafkaTemplate,
-            OutboxKafkaProperties properties
+            OutboxRelayKafkaProperties properties
     ) {
         return new KafkaOutboxPublisher(kafkaTemplate, properties.publishTimeoutMs());
     }
