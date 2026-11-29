@@ -17,6 +17,7 @@ For a complete system overview and links to all microservices, please refer to t
 * [Packages](#packages)
   * [streamix-cryptography](#streamix-cryptography)
   * [streamix-data-masking](#streamix-data-masking)
+  * [streamix-event-contracts-kafka](#streamix-event-contracts-kafka)
   * [streamix-messaging](#streamix-messaging)
   * [streamix-observability](#streamix-observability)
   * [streamix-security](#streamix-security)
@@ -166,6 +167,47 @@ logger.info("Received: {}", request.getLoggable());
 #### Overriding a bean
 
 The default `MaskingServiceImpl` bean is guarded with `@ConditionalOnMissingBean`. Register your own `MaskingService` bean to replace it.
+
+---
+
+### streamix-event-contracts-kafka
+
+Shared library that provides Avro-generated event contract classes for all Kafka topics in the Streamix platform. Services produce and consume these types directly — no local schema duplication, no drift between producers and consumers.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-event-contracts-kafka'
+```
+
+No auto-configuration. The library exposes generated Java classes only; wiring is the service's responsibility.
+
+#### Events
+
+| Class                        | Published by          | Fields                                                    |
+|------------------------------|-----------------------|-----------------------------------------------------------|
+| `UserRegisteredEvent`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
+| `IdentityVerifiedEvent`      | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
+| `UserDeletionRequestedEvent` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+| `UserDeletedEvent`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+
+All events share the same envelope fields (`eventId` UUID, `eventVersion` string, `occurredAt` timestamp-millis) and are defined as Avro schemas (`.avsc`) under `src/main/avro/`. Java classes are generated at build time by the [Avro Gradle plugin](https://github.com/davidmc24/gradle-avro-plugin).
+
+#### Usage
+
+Use the generated classes directly when building or consuming Kafka messages:
+
+```java
+UserRegisteredEvent event = UserRegisteredEvent.newBuilder()
+        .setEventId(UUID.randomUUID().toString())
+        .setEventVersion("1.0")
+        .setOccurredAt(Instant.now().toEpochMilli())
+        .setUserId(user.getId().toString())
+        .setEmail(user.getEmail())
+        .setFirstName(user.getFirstName())
+        .setLastName(user.getLastName())
+        .setCountry(user.getCountry())
+        .build();
+```
 
 ---
 
