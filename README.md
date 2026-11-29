@@ -17,6 +17,7 @@ For a complete system overview and links to all microservices, please refer to t
 * [Packages](#packages)
   * [streamix-cryptography](#streamix-cryptography)
   * [streamix-data-masking](#streamix-data-masking)
+  * [streamix-messaging](#streamix-messaging)
   * [streamix-observability](#streamix-observability)
   * [streamix-security](#streamix-security)
   * [streamix-web-commons](#streamix-web-commons)
@@ -165,6 +166,116 @@ logger.info("Received: {}", request.getLoggable());
 #### Overriding a bean
 
 The default `MaskingServiceImpl` bean is guarded with `@ConditionalOnMissingBean`. Register your own `MaskingService` bean to replace it.
+
+---
+
+### streamix-messaging
+
+Shared library that implements the **Transactional Outbox Pattern** for reliable event publishing in distributed systems. Events are durably stored in the database before being relayed to Kafka or RabbitMQ, guaranteeing at-least-once delivery even across application crashes.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-messaging'
+```
+
+No `@EnableXxx` annotation is required. Publisher beans are registered automatically based on what is on the classpath.
+
+#### What activates automatically
+
+| Classpath contains           | What gets registered                                    |
+|------------------------------|---------------------------------------------------------|
+| `spring-kafka`               | `KafkaOutboxPublisher`                                  |
+| `spring-rabbit`              | `RabbitMqOutboxPublisher`                               |
+| `micrometer-core` + MeterRegistry bean | `OutboxMetrics`                            |
+
+> `OutboxRelayTemplate` is **not** auto-registered. Each service must instantiate and schedule it manually.
+
+#### Setup
+
+**1. Define your event entity** by extending `AbstractOutboxEvent`:
+
+```java
+@Entity
+@Table(name = "outbox_events", schema = "my_service")
+public class OutboxEvent extends AbstractOutboxEvent {}
+```
+
+**2. Define your repository** by extending `OutboxEventRepositoryBase`:
+
+```java
+@Repository
+public interface OutboxEventRepository extends OutboxEventRepositoryBase<OutboxEvent> {}
+```
+
+**3. Wire and schedule the relay** in a `@Component`:
+
+```java
+@Component
+@RequiredArgsConstructor
+public class OutboxRelay {
+
+    private final OutboxEventRepository repository;
+    private final List<OutboxPublisher> publishers;
+    private final OutboxRelayProperties properties;
+    private final Optional<OutboxMetrics> metrics;
+
+    @Bean
+    OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate() {
+        return new OutboxRelayTemplate<>(
+            repository, publishers, properties,
+            new OutboxRetryPolicy(properties.baseBackoffMs(), properties.maxBackoffMs()),
+            metrics.orElse(null)
+        );
+    }
+
+    @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay-ms:5000}")
+    public void relay() {
+        outboxRelayTemplate().relay();
+    }
+}
+```
+
+#### Configuration
+
+```yaml
+outbox:
+  relay:
+    batch-size: 50              # events per relay() run (default: 50)
+    max-attempts: 10            # retries before FAILED (default: 10)
+    base-backoff-ms: 1000       # initial retry delay in ms (default: 1000)
+    max-backoff-ms: 60000       # maximum retry delay in ms (default: 60000)
+    kafka:
+      publish-timeout-ms: 10000 # Kafka blocking send timeout in ms (default: 10000)
+    rabbitmq:
+      exchange: my.exchange     # required for RabbitMQ
+      confirm-timeout-ms: 5000  # broker ACK timeout in ms (default: 5000)
+```
+
+For RabbitMQ, also enable publisher confirms:
+
+```yaml
+spring:
+  rabbitmq:
+    publisher-confirm-type: correlated
+    publisher-returns: true
+```
+
+#### Delivery guarantee
+
+Events are published with **at-least-once** delivery — consumers must be idempotent. Retries use exponential backoff with ±25% jitter. An event is marked `FAILED` after exhausting `max-attempts`.
+
+#### Metrics (when Micrometer is present)
+
+| Metric                       | Tags          |
+|------------------------------|---------------|
+| `outbox.events.published`    | `destination` |
+| `outbox.events.failed`       | `destination` |
+| `outbox.events.retried`      | `destination` |
+| `outbox.relay.duration`      | —             |
+
+#### Overriding a bean
+
+`KafkaOutboxPublisher` and `RabbitMqOutboxPublisher` are guarded with `@ConditionalOnMissingBean`. Register your own `OutboxPublisher` implementation to replace the default.
 
 ---
 
@@ -388,7 +499,9 @@ Maven Local publishes artifacts to `~/.m2/repository/` on your machine. It is us
 **Publish a single package:**
 ```bash
 ./gradlew :streamix-cryptography:publishToMavenLocal
+./gradlew :streamix-event-contracts-kafka:publishToMavenLocal
 ./gradlew :streamix-data-masking:publishToMavenLocal
+./gradlew :streamix-messaging:publishToMavenLocal
 ./gradlew :streamix-observability:publishToMavenLocal
 ./gradlew :streamix-security:publishToMavenLocal
 ./gradlew :streamix-web-commons:publishToMavenLocal
@@ -426,6 +539,7 @@ export GITHUB_TOKEN=<your-github-token>
 ```bash
 ./gradlew :streamix-cryptography:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-data-masking:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-messaging:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-observability:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-security:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-web-commons:publishMavenJavaPublicationToGitHubPackagesRepository
@@ -473,6 +587,7 @@ export CODE_ARTIFACT_TOKEN=$(aws codeartifact get-authorization-token \
 ```bash
 ./gradlew :streamix-cryptography:publish
 ./gradlew :streamix-data-masking:publish
+./gradlew :streamix-messaging:publish
 ./gradlew :streamix-observability:publish
 ./gradlew :streamix-security:publish
 ./gradlew :streamix-web-commons:publish
@@ -509,6 +624,7 @@ To run tests for a specific package:
 ```bash
 ./gradlew :streamix-cryptography:test
 ./gradlew :streamix-data-masking:test
+./gradlew :streamix-messaging:test
 ./gradlew :streamix-observability:test
 ./gradlew :streamix-security:test
 ./gradlew :streamix-web-commons:test
