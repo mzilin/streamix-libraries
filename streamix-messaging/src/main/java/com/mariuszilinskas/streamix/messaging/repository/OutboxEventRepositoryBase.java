@@ -42,14 +42,14 @@ public interface OutboxEventRepositoryBase<T extends AbstractOutboxEvent> extend
                 e.claimedAt = :claimedAt,
                 e.claimToken = :claimToken,
                 e.attempts = e.attempts + 1
-            WHERE e.id IN :ids
+            WHERE e.id = :id
               AND e.publishedAt IS NULL
               AND e.failedAt IS NULL
               AND (e.claimedBy IS NULL OR e.claimedAt < :leaseExpiry)
               AND (e.nextAttemptAt IS NULL OR e.nextAttemptAt <= :claimedAt)
             """)
-    int claimEvents(
-            @Param("ids") List<UUID> ids,
+    int claimEvent(
+            @Param("id") UUID id,
             @Param("claimedBy") String claimedBy,
             @Param("claimedAt") Instant claimedAt,
             @Param("leaseExpiry") Instant leaseExpiry,
