@@ -20,7 +20,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 @AutoConfiguration(after = StreamixOutboxAutoConfiguration.class)
-@ConditionalOnClass(KafkaTemplate.class)
+@ConditionalOnClass({
+        KafkaTemplate.class,
+        KafkaProperties.class
+})
 public class StreamixOutboxKafkaAutoConfiguration {
 
     @Bean

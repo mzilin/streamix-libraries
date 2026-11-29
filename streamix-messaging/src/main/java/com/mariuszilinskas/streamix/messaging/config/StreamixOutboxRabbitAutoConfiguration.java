@@ -37,20 +37,34 @@ public class StreamixOutboxRabbitAutoConfiguration {
             @Qualifier("outboxRabbitTemplate") RabbitTemplate outboxRabbitTemplate,
             OutboxRabbitMqProperties properties
     ) {
-        return new RabbitMqOutboxPublisher(outboxRabbitTemplate, properties.exchange(), properties.confirmTimeoutMs());
+        return new RabbitMqOutboxPublisher(
+                outboxRabbitTemplate,
+                properties.exchange(),
+                properties.confirmTimeoutMs()
+        );
     }
 
     @Bean("rabbitPublisherConfigurationCheck")
     @ConditionalOnBean(ConnectionFactory.class)
     @ConditionalOnMissingBean(name = "rabbitPublisherConfigurationCheck")
-    public SmartInitializingSingleton rabbitPublisherConfigurationCheck(ConnectionFactory connectionFactory) {
+    public SmartInitializingSingleton rabbitPublisherConfigurationCheck(
+            ConnectionFactory connectionFactory
+    ) {
         return () -> {
-            if (connectionFactory instanceof CachingConnectionFactory cachingConnectionFactory
-                    && !cachingConnectionFactory.isPublisherConfirms()) {
-                log.warn(
-                        "RabbitMQ publisher confirms are not configured as CORRELATED. " +
-                        "Set spring.rabbitmq.publisher-confirm-type=correlated."
-                );
+            if (!(connectionFactory instanceof CachingConnectionFactory cachingConnectionFactory)) {
+                log.warn("Cannot verify RabbitMQ publisher confirms — " +
+                        "ConnectionFactory is not a CachingConnectionFactory.");
+                return;
+            }
+
+            if (!cachingConnectionFactory.isPublisherConfirms()) {
+                log.warn("RabbitMQ publisher confirms are not CORRELATED — " +
+                        "set spring.rabbitmq.publisher-confirm-type=correlated for reliable outbox delivery.");
+            }
+
+            if (!cachingConnectionFactory.isPublisherReturns()) {
+                log.warn("RabbitMQ publisher returns are disabled — " +
+                        "set spring.rabbitmq.publisher-returns=true for mandatory message routing.");
             }
         };
     }
