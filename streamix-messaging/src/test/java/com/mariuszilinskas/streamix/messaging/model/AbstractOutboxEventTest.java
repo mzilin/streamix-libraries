@@ -4,10 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,78 +15,68 @@ class AbstractOutboxEventTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
+    private static final UUID AGGREGATE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     @Entity
-    @NoArgsConstructor
     @Table(name = "test_outbox_events", schema = "test_schema")
     static class TestOutboxEvent extends AbstractOutboxEvent {
-        TestOutboxEvent(
-                String aggregateType,
-                String aggregateId,
-                String eventType,
-                int eventVersion,
-                OutboxDestination destination,
-                String topic,
-                String routingKey,
-                String exchangeName,
-                byte[] payload,
-                JsonNode payloadJson,
-                Integer schemaId,
-                Instant createdAt
-        ) {
-            super(aggregateType, aggregateId, eventType, eventVersion, destination,
-                    topic, routingKey, exchangeName, payload, payloadJson, schemaId, createdAt);
+        TestOutboxEvent(UUID aggregateId, String eventType, String topic,
+                        byte[] payloadBytes, JsonNode payloadJson, Integer schemaId, Instant createdAt) {
+            super(aggregateId, eventType, topic, payloadBytes, payloadJson, schemaId, createdAt);
         }
 
+        TestOutboxEvent(UUID aggregateId, String eventType,
+                        String exchangeName, String routingKey, JsonNode payloadJson, Instant createdAt) {
+            super(aggregateId, eventType, exchangeName, routingKey, payloadJson, createdAt);
+        }
     }
 
-    private TestOutboxEvent kafkaEvent() {
-        return new TestOutboxEvent("User", "user-1", "UserRegistered", 1,
-                OutboxDestination.KAFKA, "user.topic", null, null,
-                new byte[]{1, 2, 3}, null, 42, NOW);
+    private TestOutboxEvent kafkaEvent() throws Exception {
+        return new TestOutboxEvent(AGGREGATE_ID, "UserRegistered", "user.topic",
+                new byte[]{1, 2, 3}, MAPPER.readTree("{}"), 42, NOW);
     }
 
-    private TestOutboxEvent rabbitEvent() {
-        return new TestOutboxEvent("User", "user-1", "UserRegistered", 1,
-                OutboxDestination.RABBITMQ, null, "user.registered", "events.exchange",
-                new byte[]{1, 2, 3}, null, null, NOW);
+    private TestOutboxEvent rabbitEvent() throws Exception {
+        return new TestOutboxEvent(AGGREGATE_ID, "UserRegistered",
+                "events.exchange", "user.registered", MAPPER.readTree("{}"), NOW);
     }
 
     // --- Construction ---
 
     @Test
-    void kafkaEvent_setsFieldsCorrectly() {
+    void kafkaEvent_setsFieldsCorrectly() throws Exception {
         TestOutboxEvent event = kafkaEvent();
-        assertThat(event.getAggregateType()).isEqualTo("User");
-        assertThat(event.getAggregateId()).isEqualTo("user-1");
+        assertThat(event.getAggregateId()).isEqualTo(AGGREGATE_ID);
         assertThat(event.getEventType()).isEqualTo("UserRegistered");
-        assertThat(event.getEventVersion()).isEqualTo(1);
         assertThat(event.getDestination()).isEqualTo(OutboxDestination.KAFKA);
         assertThat(event.getTopic()).isEqualTo("user.topic");
-        assertThat(event.getRoutingKey()).isNull();
-        assertThat(event.getExchangeName()).isNull();
         assertThat(event.getSchemaId()).isEqualTo(42);
         assertThat(event.getCreatedAt()).isEqualTo(NOW);
+        assertThat(event.getRoutingKey()).isNull();
+        assertThat(event.getExchangeName()).isNull();
     }
 
     @Test
-    void rabbitEvent_setsFieldsCorrectly() {
+    void rabbitEvent_setsFieldsCorrectly() throws Exception {
         TestOutboxEvent event = rabbitEvent();
-        assertThat(event.getRoutingKey()).isEqualTo("user.registered");
+        assertThat(event.getAggregateId()).isEqualTo(AGGREGATE_ID);
+        assertThat(event.getDestination()).isEqualTo(OutboxDestination.RABBITMQ);
         assertThat(event.getExchangeName()).isEqualTo("events.exchange");
+        assertThat(event.getRoutingKey()).isEqualTo("user.registered");
         assertThat(event.getTopic()).isNull();
         assertThat(event.getSchemaId()).isNull();
+        assertThat(event.getPayloadBytes()).isNull();
     }
 
     @Test
-    void constructor_setsAttemptsZeroAndNextAttemptAtCreatedAt() {
+    void constructor_setsAttemptsZeroAndNextAttemptAtCreatedAt() throws Exception {
         TestOutboxEvent event = kafkaEvent();
         assertThat(event.getAttempts()).isZero();
         assertThat(event.getNextAttemptAt()).isEqualTo(NOW);
     }
 
     @Test
-    void operationalFields_areNullAfterConstruction() {
+    void operationalFields_areNullAfterConstruction() throws Exception {
         TestOutboxEvent event = kafkaEvent();
         assertThat(event.getPublishedAt()).isNull();
         assertThat(event.getFailedAt()).isNull();
@@ -99,10 +89,10 @@ class AbstractOutboxEventTest {
     // --- Defensive copies ---
 
     @Test
-    void constructor_storesDefensiveCopyOfPayload() {
+    void constructor_storesDefensiveCopyOfPayloadBytes() throws Exception {
         byte[] original = {1, 2, 3};
-        TestOutboxEvent event = new TestOutboxEvent("User", "user-1", "UserRegistered", 1,
-                OutboxDestination.KAFKA, "user.topic", null, null, original, null, null, NOW);
+        TestOutboxEvent event = new TestOutboxEvent(AGGREGATE_ID, "UserRegistered", "user.topic",
+                original, MAPPER.readTree("{}"), null, NOW);
 
         original[0] = (byte) 0xFF;
 
@@ -110,7 +100,7 @@ class AbstractOutboxEventTest {
     }
 
     @Test
-    void getPayload_returnsDefensiveCopy() {
+    void getPayloadBytes_returnsDefensiveCopy() throws Exception {
         TestOutboxEvent event = kafkaEvent();
 
         byte[] retrieved = event.getPayloadBytes();
@@ -122,8 +112,8 @@ class AbstractOutboxEventTest {
     @Test
     void getPayloadJson_returnsDefensiveCopy() throws Exception {
         JsonNode original = MAPPER.readTree("{\"key\": \"value\"}");
-        TestOutboxEvent event = new TestOutboxEvent("User", "user-1", "UserRegistered", 1,
-                OutboxDestination.KAFKA, "user.topic", null, null, new byte[]{1}, original, null, NOW);
+        TestOutboxEvent event = new TestOutboxEvent(AGGREGATE_ID, "UserRegistered", "user.topic",
+                new byte[]{1}, original, null, NOW);
 
         assertThat(event.getPayloadJson()).isEqualTo(original);
         assertThat(event.getPayloadJson()).isNotSameAs(event.getPayloadJson());
@@ -132,17 +122,17 @@ class AbstractOutboxEventTest {
     // --- State methods ---
 
     @Test
-    void isPending_trueAfterConstruction() {
+    void isPending_trueAfterConstruction() throws Exception {
         assertThat(kafkaEvent().isPending()).isTrue();
     }
 
     @Test
-    void isPublished_falseAfterConstruction() {
+    void isPublished_falseAfterConstruction() throws Exception {
         assertThat(kafkaEvent().isPublished()).isFalse();
     }
 
     @Test
-    void isFailed_falseAfterConstruction() {
+    void isFailed_falseAfterConstruction() throws Exception {
         assertThat(kafkaEvent().isFailed()).isFalse();
     }
 
