@@ -55,11 +55,11 @@ public abstract class AbstractOutboxEvent {
     @Column(name = "exchange_name")
     private String exchangeName;
 
-    @Column(nullable = false, columnDefinition = "BYTEA")
-    private byte[] payload;
+    @Column(name = "payload_bytes", columnDefinition = "BYTEA")
+    private byte[] payloadBytes;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "payload_json", columnDefinition = "jsonb")
+    @Column(name = "payload_json", columnDefinition = "JSONB")
     private JsonNode payloadJson;
 
     @Column(name = "schema_id")
@@ -101,7 +101,7 @@ public abstract class AbstractOutboxEvent {
             String topic,
             String routingKey,
             String exchangeName,
-            byte[] payload,
+            byte[] payloadBytes,
             JsonNode payloadJson,
             Integer schemaId,
             Instant createdAt
@@ -114,7 +114,7 @@ public abstract class AbstractOutboxEvent {
         this.topic = topic;
         this.routingKey = routingKey;
         this.exchangeName = exchangeName;
-        this.payload = payload.clone();
+        this.payloadBytes = payloadBytes.clone();
         this.payloadJson = payloadJson == null ? null : payloadJson.deepCopy();
         this.schemaId = schemaId;
         this.createdAt = createdAt;
@@ -122,8 +122,8 @@ public abstract class AbstractOutboxEvent {
         this.nextAttemptAt = createdAt;
     }
 
-    public byte[] getPayload() {
-        return payload == null ? null : payload.clone();
+    public byte[] getPayloadBytes() {
+        return payloadBytes == null ? null : payloadBytes.clone();
     }
 
     public JsonNode getPayloadJson() {

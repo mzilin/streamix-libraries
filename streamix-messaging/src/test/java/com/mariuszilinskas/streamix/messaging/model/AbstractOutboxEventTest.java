@@ -106,17 +106,17 @@ class AbstractOutboxEventTest {
 
         original[0] = (byte) 0xFF;
 
-        assertThat(event.getPayload()[0]).isEqualTo((byte) 0x01);
+        assertThat(event.getPayloadBytes()[0]).isEqualTo((byte) 0x01);
     }
 
     @Test
     void getPayload_returnsDefensiveCopy() {
         TestOutboxEvent event = kafkaEvent();
 
-        byte[] retrieved = event.getPayload();
+        byte[] retrieved = event.getPayloadBytes();
         retrieved[0] = (byte) 0xFF;
 
-        assertThat(event.getPayload()[0]).isEqualTo((byte) 0x01);
+        assertThat(event.getPayloadBytes()[0]).isEqualTo((byte) 0x01);
     }
 
     @Test
