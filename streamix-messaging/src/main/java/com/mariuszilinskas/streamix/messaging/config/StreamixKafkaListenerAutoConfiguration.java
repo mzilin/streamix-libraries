@@ -14,6 +14,7 @@ import org.springframework.boot.kafka.autoconfigure.ConcurrentKafkaListenerConta
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
@@ -22,34 +23,54 @@ import org.springframework.kafka.listener.RecordInterceptor;
 import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
 import org.springframework.kafka.support.serializer.DeserializationException;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-@AutoConfiguration
-@ConditionalOnClass({KafkaTemplate.class, ConcurrentKafkaListenerContainerFactory.class})
-@ConditionalOnProperty(prefix = "streamix.messaging.kafka.listener", name = "enabled", havingValue = "true")
+@AutoConfiguration(
+        afterName = "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration"
+)
+@ConditionalOnClass({
+        KafkaTemplate.class,
+        ConcurrentKafkaListenerContainerFactory.class,
+        ConcurrentKafkaListenerContainerFactoryConfigurer.class
+})
+@ConditionalOnProperty(
+        prefix = "streamix.messaging.kafka.listener",
+        name = "enabled",
+        havingValue = "true"
+)
 public class StreamixKafkaListenerAutoConfiguration {
 
     @Bean("dltKafkaTemplate")
-    @ConditionalOnBean(ProducerFactory.class)
+    @ConditionalOnBean(name = "kafkaTemplate")
     @ConditionalOnMissingBean(name = "dltKafkaTemplate")
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public KafkaTemplate<?, byte[]> dltKafkaTemplate(ProducerFactory<?, ?> producerFactory) {
-        ProducerFactory<Object, byte[]> dltFactory = (ProducerFactory<Object, byte[]>)
-                ((ProducerFactory) producerFactory).copyWithConfigurationOverride(Map.of(
-                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class
-                ));
-        return new KafkaTemplate<>(dltFactory);
+    public KafkaTemplate<Object, byte[]> dltKafkaTemplate(
+            @Qualifier("kafkaTemplate") KafkaTemplate<Object, Object> kafkaTemplate
+    ) {
+        ProducerFactory<Object, byte[]> dltProducerFactory =
+                (ProducerFactory<Object, byte[]>)
+                        ((ProducerFactory) kafkaTemplate.getProducerFactory())
+                                .copyWithConfigurationOverride(Map.of(
+                                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,
+                                        ByteArraySerializer.class
+                                ));
+        return new KafkaTemplate<>(dltProducerFactory);
     }
 
     @Bean
-    @ConditionalOnBean(name = "dltKafkaTemplate")
+    @ConditionalOnBean(name = {"kafkaTemplate", "dltKafkaTemplate"})
     @ConditionalOnMissingBean(DefaultErrorHandler.class)
-    @SuppressWarnings("unchecked")
     public DefaultErrorHandler kafkaErrorHandler(
-            @Qualifier("dltKafkaTemplate") KafkaTemplate<?, byte[]> dltKafkaTemplate
+            @Qualifier("kafkaTemplate") KafkaTemplate<Object, Object> kafkaTemplate,
+            @Qualifier("dltKafkaTemplate") KafkaTemplate<Object, byte[]> dltKafkaTemplate
     ) {
+        Map<Class<?>, KafkaOperations<?, ?>> templates = new LinkedHashMap<>();
+        templates.put(byte[].class, dltKafkaTemplate);
+        templates.put(Object.class, kafkaTemplate);
+
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
-                (KafkaTemplate<Object, byte[]>) dltKafkaTemplate,
+                templates,
                 (record, exception) -> new TopicPartition(record.topic() + ".dlt", record.partition())
         );
         recoverer.setFailIfSendResultIsError(true);
@@ -65,7 +86,7 @@ public class StreamixKafkaListenerAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean({ConsumerFactory.class, DefaultErrorHandler.class})
+    @ConditionalOnBean({DefaultErrorHandler.class, ConsumerFactory.class})
     @ConditionalOnMissingBean(ConcurrentKafkaListenerContainerFactory.class)
     public ConcurrentKafkaListenerContainerFactory<Object, Object> kafkaListenerContainerFactory(
             ConsumerFactory<Object, Object> consumerFactory,
