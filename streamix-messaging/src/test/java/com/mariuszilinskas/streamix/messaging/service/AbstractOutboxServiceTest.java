@@ -2,12 +2,10 @@ package com.mariuszilinskas.streamix.messaging.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
+import com.mariuszilinskas.streamix.messaging.fixtures.TestOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
 import com.mariuszilinskas.streamix.messaging.repository.OutboxEventRepositoryBase;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,20 +45,6 @@ class AbstractOutboxServiceTest {
     }
 
     // --- Inner test infrastructure ---
-
-    @Entity
-    @Table(name = "test_outbox_events")
-    static class TestOutboxEvent extends AbstractOutboxEvent {
-        TestOutboxEvent(UUID aggregateId, String eventType, String topic,
-                        byte[] payloadBytes, JsonNode payloadJson, Integer schemaId, Instant createdAt) {
-            super(aggregateId, eventType, topic, payloadBytes, payloadJson, schemaId, createdAt);
-        }
-
-        TestOutboxEvent(UUID aggregateId, String eventType,
-                        String exchangeName, String routingKey, JsonNode payloadJson, Instant createdAt) {
-            super(aggregateId, eventType, exchangeName, routingKey, payloadJson, createdAt);
-        }
-    }
 
     static class TestOutboxService extends AbstractOutboxService<TestOutboxEvent> {
         TestOutboxService(OutboxEventRepositoryBase<TestOutboxEvent> repository,

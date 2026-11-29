@@ -2,10 +2,8 @@ package com.mariuszilinskas.streamix.messaging.kafka;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.mariuszilinskas.streamix.messaging.exception.OutboxPublicationException;
-import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
+import com.mariuszilinskas.streamix.messaging.fixtures.TestOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,14 +32,6 @@ class KafkaOutboxPublisherTest {
     private static final UUID AGGREGATE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final byte[] AVRO_BYTES = {0x00, 0x00, 0x00, 0x00, 0x01, 0x06, 0x62, 0x6f, 0x62};
 
-    @Entity
-    @Table(name = "test_outbox_events")
-    static class TestOutboxEvent extends AbstractOutboxEvent {
-        TestOutboxEvent(UUID aggregateId, String eventType, String topic, byte[] payloadBytes) {
-            super(aggregateId, eventType, topic, payloadBytes, JsonNodeFactory.instance.objectNode(), null, Instant.now());
-        }
-    }
-
     @Mock
     private KafkaTemplate<String, byte[]> kafkaTemplate;
 
@@ -53,7 +43,7 @@ class KafkaOutboxPublisherTest {
     }
 
     private TestOutboxEvent event() {
-        return new TestOutboxEvent(AGGREGATE_ID, "TestEvent", "some.topic", AVRO_BYTES);
+        return new TestOutboxEvent(AGGREGATE_ID, "TestEvent", "some.topic", AVRO_BYTES, JsonNodeFactory.instance.objectNode(), null, Instant.EPOCH);
     }
 
     @Test

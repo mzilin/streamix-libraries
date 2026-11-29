@@ -2,10 +2,8 @@ package com.mariuszilinskas.streamix.messaging.rabbitmq;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.mariuszilinskas.streamix.messaging.exception.OutboxPublicationException;
-import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
+import com.mariuszilinskas.streamix.messaging.fixtures.TestOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,14 +30,6 @@ class RabbitMqOutboxPublisherTest {
     private static final UUID AGGREGATE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final long CONFIRM_TIMEOUT_MS = 1_000L;
 
-    @Entity
-    @Table(name = "test_outbox_events")
-    static class TestOutboxEvent extends AbstractOutboxEvent {
-        TestOutboxEvent(UUID aggregateId, String eventType, String exchangeName, String routingKey) {
-            super(aggregateId, eventType, exchangeName, routingKey, JsonNodeFactory.instance.objectNode(), Instant.now());
-        }
-    }
-
     @Mock
     private RabbitTemplate rabbitTemplate;
 
@@ -51,7 +41,7 @@ class RabbitMqOutboxPublisherTest {
     }
 
     private TestOutboxEvent event() {
-        return new TestOutboxEvent(AGGREGATE_ID, "TestEvent", "events.exchange", "some.routing.key");
+        return new TestOutboxEvent(AGGREGATE_ID, "TestEvent", "events.exchange", "some.routing.key", JsonNodeFactory.instance.objectNode(), Instant.EPOCH);
     }
 
     @Test
@@ -103,7 +93,7 @@ class RabbitMqOutboxPublisherTest {
 
     @Test
     void publish_usesEventExchangeNameAndRoutingKey() throws Exception {
-        TestOutboxEvent event = new TestOutboxEvent(AGGREGATE_ID, "TestEvent", "override.exchange", "my.routing.key");
+        TestOutboxEvent event = new TestOutboxEvent(AGGREGATE_ID, "TestEvent", "override.exchange", "my.routing.key", JsonNodeFactory.instance.objectNode(), Instant.EPOCH);
         doAnswer(invocation -> {
             assertThat(invocation.getArgument(0, String.class)).isEqualTo("override.exchange");
             assertThat(invocation.getArgument(1, String.class)).isEqualTo("my.routing.key");

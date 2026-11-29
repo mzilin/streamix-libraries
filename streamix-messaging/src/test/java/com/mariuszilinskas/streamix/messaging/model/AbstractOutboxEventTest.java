@@ -2,8 +2,7 @@ package com.mariuszilinskas.streamix.messaging.model;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import com.mariuszilinskas.streamix.messaging.fixtures.TestOutboxEvent;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -16,20 +15,6 @@ class AbstractOutboxEventTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
     private static final UUID AGGREGATE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
-
-    @Entity
-    @Table(name = "test_outbox_events", schema = "test_schema")
-    static class TestOutboxEvent extends AbstractOutboxEvent {
-        TestOutboxEvent(UUID aggregateId, String eventType, String topic,
-                        byte[] payloadBytes, JsonNode payloadJson, Integer schemaId, Instant createdAt) {
-            super(aggregateId, eventType, topic, payloadBytes, payloadJson, schemaId, createdAt);
-        }
-
-        TestOutboxEvent(UUID aggregateId, String eventType,
-                        String exchangeName, String routingKey, JsonNode payloadJson, Instant createdAt) {
-            super(aggregateId, eventType, exchangeName, routingKey, payloadJson, createdAt);
-        }
-    }
 
     private TestOutboxEvent kafkaEvent() throws Exception {
         return new TestOutboxEvent(AGGREGATE_ID, "UserRegistered", "user.topic",

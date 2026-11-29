@@ -1,13 +1,11 @@
 package com.mariuszilinskas.streamix.messaging.relay;
 
+import com.mariuszilinskas.streamix.messaging.fixtures.TestOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.metrics.OutboxMetrics;
-import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
 import com.mariuszilinskas.streamix.messaging.properties.OutboxRelayProperties;
 import com.mariuszilinskas.streamix.messaging.publisher.OutboxPublisher;
 import com.mariuszilinskas.streamix.messaging.repository.OutboxEventRepositoryBase;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,10 +31,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class OutboxRelayTemplateTest {
-
-    @Entity
-    @Table(name = "test_outbox_events")
-    static class TestOutboxEvent extends AbstractOutboxEvent {}
 
     @Mock private OutboxEventRepositoryBase<TestOutboxEvent> repository;
     @Mock private OutboxPublisher kafkaPublisher;
