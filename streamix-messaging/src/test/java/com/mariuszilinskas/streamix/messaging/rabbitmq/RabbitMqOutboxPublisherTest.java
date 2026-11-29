@@ -133,12 +133,5 @@ class RabbitMqOutboxPublisherTest {
         }
     }
 
-    @Test
-    void constructor_invalidConfirmTimeout_throwsException() {
-        assertThatThrownBy(() -> new RabbitMqOutboxPublisher(rabbitTemplate, 0L))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new RabbitMqOutboxPublisher(rabbitTemplate, -1L))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
 
 }

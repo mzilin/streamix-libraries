@@ -13,6 +13,7 @@ import org.springframework.amqp.core.ReturnedMessage;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -49,7 +50,7 @@ public class RabbitMqOutboxPublisher implements OutboxPublisher {
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                 .build();
 
-        CorrelationData correlation = new CorrelationData(event.getId().toString());
+        CorrelationData correlation = new CorrelationData(UUID.randomUUID().toString());
         rabbitTemplate.send(event.getExchangeName(), event.getRoutingKey(), message, correlation);
 
         try {
