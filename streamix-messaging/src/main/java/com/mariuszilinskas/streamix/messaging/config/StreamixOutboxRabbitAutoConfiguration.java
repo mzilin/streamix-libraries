@@ -50,23 +50,22 @@ public class StreamixOutboxRabbitAutoConfiguration {
     public SmartInitializingSingleton rabbitPublisherConfigurationCheck(
             ConnectionFactory connectionFactory
     ) {
-        return () -> {
-            if (!(connectionFactory instanceof CachingConnectionFactory cachingConnectionFactory)) {
-                log.warn("Cannot verify RabbitMQ publisher confirms — " +
-                        "ConnectionFactory is not a CachingConnectionFactory.");
-                return;
-            }
+        return () -> validatePublisherConfiguration(connectionFactory);
+    }
 
-            if (!cachingConnectionFactory.isPublisherConfirms()) {
-                log.warn("RabbitMQ publisher confirms are not CORRELATED — " +
-                        "set spring.rabbitmq.publisher-confirm-type=correlated for reliable outbox delivery.");
-            }
+    private void validatePublisherConfiguration(ConnectionFactory connectionFactory) {
+        if (!(connectionFactory instanceof CachingConnectionFactory cachingConnectionFactory)) {
+            log.warn("Unable to verify RabbitMQ publisher configuration.");
+            return;
+        }
 
-            if (!cachingConnectionFactory.isPublisherReturns()) {
-                log.warn("RabbitMQ publisher returns are disabled — " +
-                        "set spring.rabbitmq.publisher-returns=true for mandatory message routing.");
-            }
-        };
+        if (!cachingConnectionFactory.isPublisherConfirms()) {
+            log.warn("RabbitMQ publisher confirms should be configured as CORRELATED.");
+        }
+
+        if (!cachingConnectionFactory.isPublisherReturns()) {
+            log.warn("RabbitMQ publisher returns should be enabled.");
+        }
     }
 
 }
