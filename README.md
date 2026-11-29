@@ -336,11 +336,11 @@ No `@EnableXxx` annotation is required. Spring Boot auto-configuration activates
 
 | Classpath contains       | What gets registered                                                        |
 |--------------------------|-----------------------------------------------------------------------------|
-| `jakarta.servlet-api`    | `StreamixLoggingFilter` — sets MDC on every inbound HTTP request            |
-| `grpc-api`               | `StreamixGrpcServerInterceptor` + `StreamixGrpcClientInterceptor`           |
-| `spring-rabbit`          | `StreamixRabbitConsumerInterceptor` + `StreamixRabbitProducerPostProcessor` |
-| `spring-kafka`           | `StreamixKafkaConsumerInterceptor`                                          |
-| `spring-core` (always)   | `StreamixMdcTaskDecorator`                                                  |
+| `jakarta.servlet-api`    | `LoggingFilter` — sets MDC on every inbound HTTP request                    |
+| `grpc-api`               | `GrpcServerInterceptor` + `GrpcClientInterceptor`                           |
+| `spring-rabbit`          | `RabbitMqConsumerInterceptor` + `RabbitMqProducerPostProcessor`             |
+| `spring-kafka`           | `KafkaConsumerInterceptor` + `KafkaProducerInterceptor`                     |
+| `spring-core` (always)   | `MdcTaskDecorator`                                                          |
 
 #### MDC keys set per request
 
@@ -380,10 +380,12 @@ No `@EnableXxx` annotation is required. Both beans are registered automatically 
 
 #### What activates automatically
 
-| Bean                   | Purpose                                                              |
-|------------------------|----------------------------------------------------------------------|
-| `ApiKeyFilter`         | Validates the `X-API-Key` header on every inbound HTTP request       |
-| `OutboundApiKeyService` | Attaches the correct `X-API-Key` header to outbound HTTP requests   |
+| Bean                      | Purpose                                                                        |
+|---------------------------|--------------------------------------------------------------------------------|
+| `ApiKeyFilter`            | Validates the `X-API-Key` header on every inbound HTTP request                 |
+| `RoleAuthenticationFilter` | Reads `X-User-Id` and `X-User-Role` headers and sets the Spring Security context |
+| `SecurityFilterChain`     | Configures stateless security with API key and role filters applied in order   |
+| `OutboundApiKeyService`   | Attaches the correct `X-API-Key` header to outbound HTTP requests              |
 
 #### Configuration
 
@@ -432,7 +434,7 @@ public class UserServiceClient {
 
 #### Overriding a bean
 
-`ApiKeyFilter` is guarded with `@ConditionalOnMissingBean(ApiKeyFilter.class)`. The default `OutboundApiKeyService` implementation (`OutboundApiKeyServiceImpl`) is guarded with `@ConditionalOnMissingBean` on its concrete type. To replace it, register your own `OutboundApiKeyServiceImpl` bean.
+`ApiKeyFilter`, `RoleAuthenticationFilter`, and `SecurityFilterChain` are each guarded with `@ConditionalOnMissingBean` on their concrete type. The default `OutboundApiKeyService` implementation (`OutboundApiKeyServiceImpl`) is guarded with `@ConditionalOnMissingBean` on its concrete type. Register your own bean of the same type to replace any of the defaults.
 
 ---
 
