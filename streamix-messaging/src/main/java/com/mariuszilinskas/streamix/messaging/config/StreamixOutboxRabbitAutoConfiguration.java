@@ -21,15 +21,6 @@ import org.springframework.context.annotation.Bean;
 @ConditionalOnClass(RabbitTemplate.class)
 public class StreamixOutboxRabbitAutoConfiguration {
 
-    /**
-     * Dedicated RabbitTemplate for outbox publishing. Isolated from the application's shared
-     * RabbitTemplate so that outbox-specific settings (mandatory publishing) do not affect
-     * application-wide messaging behaviour.
-     *
-     * <p>mandatory=true ensures unroutable messages are returned to the publisher rather than
-     * silently dropped by the broker. Publisher confirms must be enabled at the connection level
-     * via spring.rabbitmq.publisher-confirm-type=correlated.
-     */
     @Bean("outboxRabbitTemplate")
     @ConditionalOnBean(ConnectionFactory.class)
     @ConditionalOnMissingBean(name = "outboxRabbitTemplate")
@@ -55,10 +46,9 @@ public class StreamixOutboxRabbitAutoConfiguration {
     public SmartInitializingSingleton rabbitPublisherConfigurationCheck(ConnectionFactory connectionFactory) {
         return () -> {
             if (connectionFactory instanceof CachingConnectionFactory cachingConnectionFactory
-                    && cachingConnectionFactory.getPublisherConfirmType() != CachingConnectionFactory.ConfirmType.CORRELATED) {
+                    && !cachingConnectionFactory.isPublisherConfirms()) {
                 log.warn(
                         "RabbitMQ publisher confirms are not configured as CORRELATED. " +
-                        "Outbox publishing may not receive reliable publisher confirmations. " +
                         "Set spring.rabbitmq.publisher-confirm-type=correlated."
                 );
             }

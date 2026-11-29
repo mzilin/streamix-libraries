@@ -10,7 +10,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.kafka.autoconfigure.KafkaListenerContainerFactoryConfigurer;
+import org.springframework.boot.kafka.autoconfigure.ConcurrentKafkaListenerContainerFactoryConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
@@ -26,14 +26,9 @@ import java.util.Map;
 
 @AutoConfiguration
 @ConditionalOnClass({KafkaTemplate.class, ConcurrentKafkaListenerContainerFactory.class})
-@ConditionalOnProperty(prefix = "streamix.messaging.kafka.listener", name = "enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(prefix = "streamix.messaging.kafka.listener", name = "enabled", havingValue = "true")
 public class StreamixKafkaListenerAutoConfiguration {
 
-    /**
-     * Creates a dedicated KafkaTemplate with ByteArraySerializer for DLT publishing.
-     * DLT messages must carry raw bytes — when a DeserializationException occurs the value
-     * in the ConsumerRecord is already byte[], which KafkaAvroSerializer cannot handle.
-     */
     @Bean("dltKafkaTemplate")
     @ConditionalOnBean(ProducerFactory.class)
     @ConditionalOnMissingBean(name = "dltKafkaTemplate")
@@ -74,13 +69,13 @@ public class StreamixKafkaListenerAutoConfiguration {
     @ConditionalOnMissingBean(ConcurrentKafkaListenerContainerFactory.class)
     public ConcurrentKafkaListenerContainerFactory<Object, Object> kafkaListenerContainerFactory(
             ConsumerFactory<Object, Object> consumerFactory,
-            ObjectProvider<KafkaListenerContainerFactoryConfigurer> configurerProvider,
+            ObjectProvider<ConcurrentKafkaListenerContainerFactoryConfigurer> configurerProvider,
             DefaultErrorHandler kafkaErrorHandler,
             ObjectProvider<RecordInterceptor<Object, Object>> recordInterceptor
     ) {
         ConcurrentKafkaListenerContainerFactory<Object, Object> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-        KafkaListenerContainerFactoryConfigurer configurer = configurerProvider.getIfAvailable();
+        ConcurrentKafkaListenerContainerFactoryConfigurer configurer = configurerProvider.getIfAvailable();
         if (configurer != null) {
             configurer.configure(factory, consumerFactory);
         } else {

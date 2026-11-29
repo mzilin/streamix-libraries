@@ -12,14 +12,9 @@ import org.springframework.context.annotation.Bean;
 
 @AutoConfiguration
 @ConditionalOnClass({RabbitTemplate.class, ObjectMapper.class})
-@ConditionalOnProperty(prefix = "streamix.messaging.rabbitmq.listener", name = "enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(prefix = "streamix.messaging.rabbitmq.listener", name = "enabled", havingValue = "true")
 public class StreamixRabbitMqListenerAutoConfiguration {
 
-    /**
-     * Registers a JSON message converter for RabbitMQ listeners. Spring Boot's RabbitMQ
-     * auto-configuration automatically applies a MessageConverter bean to the listener container
-     * factory, so no RabbitTemplateCustomizer is required.
-     */
     @Bean
     @ConditionalOnMissingBean(MessageConverter.class)
     public MessageConverter rabbitMessageConverter() {
