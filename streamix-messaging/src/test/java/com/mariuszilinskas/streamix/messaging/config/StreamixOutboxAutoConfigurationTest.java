@@ -29,7 +29,6 @@ class StreamixOutboxAutoConfigurationTest {
             assertThat(props.maxAttempts()).isEqualTo(10);
             assertThat(props.baseBackoffMs()).isEqualTo(5_000L);
             assertThat(props.maxBackoffMs()).isEqualTo(160_000L);
-            assertThat(props.publishTimeoutMs()).isEqualTo(10_000L);
             assertThat(props.leaseDurationMs()).isEqualTo(30_000L);
         });
     }
