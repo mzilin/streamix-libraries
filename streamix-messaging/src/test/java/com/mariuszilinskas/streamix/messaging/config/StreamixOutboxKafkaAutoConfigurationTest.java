@@ -73,7 +73,7 @@ class StreamixOutboxKafkaAutoConfigurationTest {
     void usesConfiguredPublishTimeout() {
         contextRunner
                 .withBean("outboxKafkaTemplate", KafkaTemplate.class, () -> mock(KafkaTemplate.class))
-                .withPropertyValues("outbox.relay.publish-timeout-ms=3000")
+                .withPropertyValues("outbox.relay.kafka.publish-timeout-ms=3000")
                 .run(context -> assertThat(context).hasSingleBean(KafkaOutboxPublisher.class));
     }
 

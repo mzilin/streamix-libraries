@@ -50,7 +50,7 @@ class OutboxRelayTemplateTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        properties = new OutboxRelayProperties(10, 5, 5_000L, 160_000L, 10_000L, 30_000L);
+        properties = new OutboxRelayProperties(10, 5, 5_000L, 160_000L, 30_000L);
         OutboxRetryPolicy retryPolicy = new OutboxRetryPolicy(
                 properties.baseBackoffMs(),
                 properties.maxBackoffMs(),
