@@ -37,11 +37,7 @@ public class StreamixOutboxRabbitAutoConfiguration {
             @Qualifier("outboxRabbitTemplate") RabbitTemplate outboxRabbitTemplate,
             OutboxRabbitMqProperties properties
     ) {
-        return new RabbitMqOutboxPublisher(
-                outboxRabbitTemplate,
-                properties.exchange(),
-                properties.confirmTimeoutMs()
-        );
+        return new RabbitMqOutboxPublisher(outboxRabbitTemplate, properties.confirmTimeoutMs());
     }
 
     @Bean("rabbitPublisherConfigurationCheck")

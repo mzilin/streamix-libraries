@@ -1,7 +1,7 @@
 package com.mariuszilinskas.streamix.messaging.rabbitmq;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.mariuszilinskas.streamix.messaging.exception.OutboxPublicationException;
 import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
@@ -19,17 +19,13 @@ import java.util.concurrent.TimeoutException;
 
 public class RabbitMqOutboxPublisher implements OutboxPublisher {
 
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
     private final RabbitTemplate rabbitTemplate;
-    private final ObjectMapper objectMapper;
     private final long confirmTimeoutMs;
 
-    public RabbitMqOutboxPublisher(
-            RabbitTemplate rabbitTemplate,
-            ObjectMapper objectMapper,
-            long confirmTimeoutMs
-    ) {
+    public RabbitMqOutboxPublisher(RabbitTemplate rabbitTemplate, long confirmTimeoutMs) {
         this.rabbitTemplate = rabbitTemplate;
-        this.objectMapper = objectMapper;
         this.confirmTimeoutMs = confirmTimeoutMs;
     }
 
@@ -41,8 +37,9 @@ public class RabbitMqOutboxPublisher implements OutboxPublisher {
     @Override
     public void publish(AbstractOutboxEvent event) throws Exception {
         byte[] body;
+
         try {
-            body = objectMapper.writeValueAsBytes(event.getPayloadJson());
+            body = MAPPER.writeValueAsBytes(event.getPayloadJson());
         } catch (JsonProcessingException ex) {
             throw new OutboxPublicationException(event.getId(), "failed to serialize payload", ex);
         }
@@ -63,6 +60,7 @@ public class RabbitMqOutboxPublisher implements OutboxPublisher {
             }
 
             ReturnedMessage returned = correlation.getReturned();
+
             if (returned != null) {
                 throw new OutboxPublicationException(event.getId(),
                         "RabbitMQ returned unroutable message, replyCode: " + returned.getReplyCode()
