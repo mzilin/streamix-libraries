@@ -17,6 +17,11 @@ public class KafkaOutboxPublisher implements OutboxPublisher {
 
     public KafkaOutboxPublisher(KafkaTemplate<String, byte[]> kafkaTemplate, long publishTimeoutMs) {
         this.kafkaTemplate = kafkaTemplate;
+
+        if (publishTimeoutMs <= 0) {
+            throw new IllegalArgumentException("publishTimeoutMs must be greater than zero");
+        }
+
         this.publishTimeoutMs = publishTimeoutMs;
     }
 

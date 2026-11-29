@@ -13,6 +13,7 @@ import org.springframework.amqp.core.ReturnedMessage;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -30,6 +31,11 @@ public class RabbitMqOutboxPublisher implements OutboxPublisher {
     ) {
         this.rabbitTemplate = rabbitTemplate;
         this.objectMapper = objectMapper;
+
+        if (confirmTimeoutMs <= 0) {
+            throw new IllegalArgumentException("confirmTimeoutMs must be greater than zero");
+        }
+
         this.confirmTimeoutMs = confirmTimeoutMs;
     }
 
