@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.util.Map;
 
+import static com.mariuszilinskas.streamix.web.constant.Headers.API_KEY_HEADER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -17,7 +18,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class ApiKeyFilterTest {
 
     private static final String VALID_KEY = "secret-api-key";
-    private static final String API_KEY_HEADER = "X-API-Key";
 
     private final SecurityProperties properties = new SecurityProperties(Map.of("service-a", VALID_KEY), null);
     private final ApiKeyFilter filter = new ApiKeyFilter(properties);

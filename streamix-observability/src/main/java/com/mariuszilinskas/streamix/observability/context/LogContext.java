@@ -10,7 +10,4 @@ public final class LogContext {
     public static final String MDC_SERVICE = "service";
     public static final String MDC_ENVIRONMENT = "environment";
 
-    public static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
-    public static final String USER_ID_HEADER = "X-User-Id";
-
 }

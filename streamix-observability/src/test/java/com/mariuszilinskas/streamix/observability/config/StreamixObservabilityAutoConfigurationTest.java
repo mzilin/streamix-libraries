@@ -2,6 +2,7 @@ package com.mariuszilinskas.streamix.observability.config;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.logging.LoggingFilter;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -68,8 +69,8 @@ class StreamixObservabilityAutoConfigurationTest {
         contextRunner.run(context -> {
             LoggingFilter filter = context.getBean(LoggingFilter.class);
             MockHttpServletRequest request = new MockHttpServletRequest();
-            request.addHeader(LogContext.CORRELATION_ID_HEADER, "a1b2c3d4-e5f6-7890-abcd-ef1234567890");
-            request.addHeader(LogContext.USER_ID_HEADER, "user-1");
+            request.addHeader(Headers.CORRELATION_ID_HEADER, "a1b2c3d4-e5f6-7890-abcd-ef1234567890");
+            request.addHeader(Headers.USER_ID_HEADER, "user-1");
             MockHttpServletResponse response = new MockHttpServletResponse();
 
             filter.doFilter(request, response, (req, res) -> {
