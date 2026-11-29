@@ -32,6 +32,7 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent> imple
             String eventType,
             String topic,
             byte[] payloadBytes,
+            JsonNode payloadJson,
             Integer schemaId,
             Instant createdAt
     );
@@ -58,6 +59,7 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent> imple
         Objects.requireNonNull(payload, "payload");
 
         byte[] payloadBytes = kafkaAvroSerializer.serialize(topic, payload);
+        JsonNode payloadJson = objectMapper.valueToTree(payload);
 
         int schemaId = extractSchemaId(payloadBytes);
 
@@ -66,6 +68,7 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent> imple
                 eventType,
                 topic,
                 payloadBytes,
+                payloadJson,
                 schemaId,
                 Instant.now(clock)
         );
