@@ -14,15 +14,14 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-public abstract class AbstractKafkaOutboxService<T extends AbstractOutboxEvent> implements KafkaOutboxService {
+public abstract class AbstractKafkaOutboxService<T extends AbstractOutboxEvent>
+        extends AbstractOutboxEventService<T> implements KafkaOutboxService {
 
     private static final byte CONFLUENT_MAGIC_BYTE = 0;
     private static final int CONFLUENT_HEADER_SIZE = 5;
 
-    private final OutboxEventRepositoryBase<T> repository;
     private final ObjectMapper objectMapper;
     private final KafkaAvroSerializer kafkaAvroSerializer;
-    private final Clock clock;
 
     protected AbstractKafkaOutboxService(
             OutboxEventRepositoryBase<T> repository,
@@ -30,10 +29,12 @@ public abstract class AbstractKafkaOutboxService<T extends AbstractOutboxEvent> 
             KafkaAvroSerializer kafkaAvroSerializer,
             Clock clock
     ) {
-        this.repository = repository;
+        super(repository, clock);
         this.objectMapper = objectMapper;
-        this.kafkaAvroSerializer = kafkaAvroSerializer;
-        this.clock = clock;
+        this.kafkaAvroSerializer = Objects.requireNonNull(
+                kafkaAvroSerializer,
+                "kafkaAvroSerializer"
+        );
     }
 
     protected abstract T createKafkaEvent(
@@ -48,19 +49,16 @@ public abstract class AbstractKafkaOutboxService<T extends AbstractOutboxEvent> 
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void save(
-            UUID aggregateId,
-            String eventType,
-            String topic,
-            Object payload
-    ) {
+    public void save(UUID aggregateId, String eventType, String topic, Object payload) {
         validateCommonFields(aggregateId, eventType);
         requireNotBlank(topic, "Kafka topic");
-        Objects.requireNonNull(payload, "payload");
 
-        byte[] payloadBytes = kafkaAvroSerializer.serialize(topic, payload);
+        byte[] payloadBytes = Objects.requireNonNull(
+                kafkaAvroSerializer.serialize(topic, payload),
+                "Kafka Avro serializer returned null"
+        );
+
         JsonNode payloadJson = objectMapper.valueToTree(payload);
-
         int schemaId = extractSchemaId(payloadBytes);
 
         T event = createKafkaEvent(
@@ -82,17 +80,6 @@ public abstract class AbstractKafkaOutboxService<T extends AbstractOutboxEvent> 
         }
 
         return ByteBuffer.wrap(payloadBytes, 1, Integer.BYTES).getInt();
-    }
-
-    protected void validateCommonFields(UUID aggregateId, String eventType) {
-        Objects.requireNonNull(aggregateId, "aggregateId");
-        requireNotBlank(eventType, "eventType");
-    }
-
-    protected void requireNotBlank(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " must not be blank");
-        }
     }
 
 }

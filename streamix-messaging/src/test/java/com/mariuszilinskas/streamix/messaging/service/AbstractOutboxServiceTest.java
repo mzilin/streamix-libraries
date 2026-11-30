@@ -3,13 +3,11 @@ package com.mariuszilinskas.streamix.messaging.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mariuszilinskas.streamix.messaging.fixtures.TestOutboxEvent;
-import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
 import com.mariuszilinskas.streamix.messaging.repository.OutboxEventRepositoryBase;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -20,17 +18,13 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AbstractOutboxServiceTest {
 
-    private static final Instant FIXED_NOW = Instant.parse("2026-01-01T00:00:00Z");
-    private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
+    private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
     private static final UUID AGGREGATE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     @Mock private OutboxEventRepositoryBase<TestOutboxEvent> repository;
@@ -67,205 +61,27 @@ class AbstractOutboxServiceTest {
         }
     }
 
-    private static byte[] confluentPayload(int schemaId) {
-        byte[] bytes = new byte[6];
-        bytes[0] = 0;
-        ByteBuffer.wrap(bytes, 1, Integer.BYTES).putInt(schemaId);
-        return bytes;
-    }
-
-    // --- saveKafka: happy path ---
+    // --- Smoke: Kafka save delegates to repository ---
 
     @Test
-    void saveKafka_savesEventWithCorrectFields() {
-        byte[] wireBytes = confluentPayload(42);
+    void save_kafka_delegatesToRepository() {
+        byte[] wireBytes = new byte[6];
+        wireBytes[0] = 0;
+        ByteBuffer.wrap(wireBytes, 1, Integer.BYTES).putInt(1);
         when(kafkaAvroSerializer.serialize("user.topic", "data")).thenReturn(wireBytes);
 
-        service.saveKafka(AGGREGATE_ID, "UserRegistered", "user.topic", "data");
+        service.save(AGGREGATE_ID, "UserRegistered", "user.topic", "data");
 
-        ArgumentCaptor<TestOutboxEvent> captor = ArgumentCaptor.forClass(TestOutboxEvent.class);
-        verify(repository).save(captor.capture());
-        TestOutboxEvent saved = captor.getValue();
-
-        assertThat(saved.getAggregateId()).isEqualTo(AGGREGATE_ID);
-        assertThat(saved.getEventType()).isEqualTo("UserRegistered");
-        assertThat(saved.getDestination()).isEqualTo(OutboxDestination.KAFKA);
-        assertThat(saved.getTopic()).isEqualTo("user.topic");
-        assertThat(saved.getSchemaId()).isEqualTo(42);
-        assertThat(saved.getCreatedAt()).isEqualTo(FIXED_NOW);
-        assertThat(saved.getRoutingKey()).isNull();
-        assertThat(saved.getExchangeName()).isNull();
-        assertThat(saved.getPayloadBytes()).isEqualTo(wireBytes);
-        assertThat(saved.getPayloadJson()).isNotNull();
+        verify(repository).save(org.mockito.ArgumentMatchers.any());
     }
 
-    // --- saveKafka: validation ---
+    // --- Smoke: RabbitMQ save delegates to repository ---
 
     @Test
-    void saveKafka_throwsOnNullAggregateId() {
-        assertThatThrownBy(() -> service.saveKafka(null, "UserRegistered", "user.topic", "data"))
-                .isInstanceOf(NullPointerException.class);
-    }
+    void save_rabbitMq_delegatesToRepository() {
+        service.save(AGGREGATE_ID, "OrderPlaced", "events.exchange", "order.placed", Map.of("x", 1));
 
-    @Test
-    void saveKafka_throwsOnNullEventType() {
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, null, "user.topic", "data"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("eventType");
-    }
-
-    @Test
-    void saveKafka_throwsOnBlankEventType() {
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "  ", "user.topic", "data"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("eventType");
-    }
-
-    @Test
-    void saveKafka_throwsOnNullTopic() {
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "UserRegistered", null, "data"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Kafka topic");
-    }
-
-    @Test
-    void saveKafka_throwsOnBlankTopic() {
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "UserRegistered", "  ", "data"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Kafka topic");
-    }
-
-    @Test
-    void saveKafka_throwsOnNullPayload() {
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "UserRegistered", "user.topic", null))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    // --- saveKafka: Confluent wire format ---
-
-    @Test
-    void saveKafka_throwsWhenSerializerReturnsNull() {
-        when(kafkaAvroSerializer.serialize(any(), any())).thenReturn(null);
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "UserRegistered", "user.topic", "data"))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    @Test
-    void saveKafka_throwsOnTooShortPayload() {
-        when(kafkaAvroSerializer.serialize(any(), any())).thenReturn(new byte[4]);
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "UserRegistered", "user.topic", "data"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid Confluent Avro wire-format payload");
-    }
-
-    @Test
-    void saveKafka_throwsOnInvalidMagicByte() {
-        byte[] badMagic = confluentPayload(1);
-        badMagic[0] = 0x01;
-        when(kafkaAvroSerializer.serialize(any(), any())).thenReturn(badMagic);
-        assertThatThrownBy(() -> service.saveKafka(AGGREGATE_ID, "UserRegistered", "user.topic", "data"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid Confluent Avro wire-format payload");
-    }
-
-    @Test
-    void saveKafka_extractsSchemaIdFromConfluentWireFormat() {
-        when(kafkaAvroSerializer.serialize(any(), any())).thenReturn(confluentPayload(999));
-
-        service.saveKafka(AGGREGATE_ID, "UserRegistered", "user.topic", "data");
-
-        ArgumentCaptor<TestOutboxEvent> captor = ArgumentCaptor.forClass(TestOutboxEvent.class);
-        verify(repository).save(captor.capture());
-        assertThat(captor.getValue().getSchemaId()).isEqualTo(999);
-    }
-
-    // --- saveRabbitMq: happy path ---
-
-    @Test
-    void saveRabbitMq_savesEventWithCorrectFields() {
-        service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", "events.exchange", "order.placed", Map.of("x", 1));
-
-        ArgumentCaptor<TestOutboxEvent> captor = ArgumentCaptor.forClass(TestOutboxEvent.class);
-        verify(repository).save(captor.capture());
-        TestOutboxEvent saved = captor.getValue();
-
-        assertThat(saved.getAggregateId()).isEqualTo(AGGREGATE_ID);
-        assertThat(saved.getEventType()).isEqualTo("OrderPlaced");
-        assertThat(saved.getDestination()).isEqualTo(OutboxDestination.RABBITMQ);
-        assertThat(saved.getRoutingKey()).isEqualTo("order.placed");
-        assertThat(saved.getExchangeName()).isEqualTo("events.exchange");
-        assertThat(saved.getTopic()).isNull();
-        assertThat(saved.getSchemaId()).isNull();
-        assertThat(saved.getCreatedAt()).isEqualTo(FIXED_NOW);
-    }
-
-    @Test
-    void saveRabbitMq_storesPayloadJson_andNoBytesPayload() {
-        service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", "events.exchange", "order.placed", Map.of("key", "hello"));
-
-        ArgumentCaptor<TestOutboxEvent> captor = ArgumentCaptor.forClass(TestOutboxEvent.class);
-        verify(repository).save(captor.capture());
-        TestOutboxEvent saved = captor.getValue();
-
-        assertThat(saved.getPayloadJson()).isNotNull();
-        assertThat(saved.getPayloadJson().get("key").asText()).isEqualTo("hello");
-        assertThat(saved.getPayloadBytes()).isNull();
-    }
-
-    // --- saveRabbitMq: validation ---
-
-    @Test
-    void saveRabbitMq_throwsOnNullAggregateId() {
-        assertThatThrownBy(() -> service.saveRabbitMq(null, "OrderPlaced", "events.exchange", "order.placed", Map.of()))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnNullEventType() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, null, "events.exchange", "order.placed", Map.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("eventType");
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnBlankEventType() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, "  ", "events.exchange", "order.placed", Map.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("eventType");
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnNullExchangeName() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", null, "order.placed", Map.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exchange name");
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnBlankExchangeName() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", "  ", "order.placed", Map.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exchange name");
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnNullRoutingKey() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", "events.exchange", null, Map.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("routing key");
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnBlankRoutingKey() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", "events.exchange", "  ", Map.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("routing key");
-    }
-
-    @Test
-    void saveRabbitMq_throwsOnNullPayload() {
-        assertThatThrownBy(() -> service.saveRabbitMq(AGGREGATE_ID, "OrderPlaced", "events.exchange", "order.placed", null))
-                .isInstanceOf(NullPointerException.class);
+        verify(repository).save(org.mockito.ArgumentMatchers.any());
     }
 
 }

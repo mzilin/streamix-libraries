@@ -14,12 +14,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 public abstract class AbstractOutboxService<T extends AbstractOutboxEvent>
-        extends AbstractKafkaOutboxService<T>
-        implements OutboxService {
+        extends AbstractOutboxEventService<T> implements OutboxService {
 
-    private final OutboxEventRepositoryBase<T> repository;
     private final ObjectMapper objectMapper;
-    private final Clock clock;
+    private final KafkaAvroSerializer kafkaAvroSerializer;
 
     protected AbstractOutboxService(
             OutboxEventRepositoryBase<T> repository,
@@ -27,11 +25,23 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent>
             KafkaAvroSerializer kafkaAvroSerializer,
             Clock clock
     ) {
-        super(repository, objectMapper, kafkaAvroSerializer, clock);
-        this.repository = repository;
+        super(repository, clock);
         this.objectMapper = objectMapper;
-        this.clock = clock;
+        this.kafkaAvroSerializer = Objects.requireNonNull(
+                kafkaAvroSerializer,
+                "kafkaAvroSerializer"
+        );
     }
+
+    protected abstract T createKafkaEvent(
+            UUID aggregateId,
+            String eventType,
+            String topic,
+            byte[] payloadBytes,
+            JsonNode payloadJson,
+            Integer schemaId,
+            Instant createdAt
+    );
 
     protected abstract T createRabbitMqEvent(
             UUID aggregateId,
@@ -41,6 +51,34 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent>
             JsonNode payloadJson,
             Instant createdAt
     );
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void save(UUID aggregateId, String eventType, String topic, Object payload) {
+        validateCommonFields(aggregateId, eventType);
+        requireNotBlank(topic, "Kafka topic");
+
+        byte[] payloadBytes = Objects.requireNonNull(
+                kafkaAvroSerializer.serialize(topic, payload),
+                "Kafka Avro serializer returned null"
+        );
+
+        JsonNode payloadJson = objectMapper.valueToTree(payload);
+
+        int schemaId = extractSchemaId(payloadBytes);
+
+        T event = createKafkaEvent(
+                aggregateId,
+                eventType,
+                topic,
+                payloadBytes,
+                payloadJson,
+                schemaId,
+                Instant.now(clock)
+        );
+
+        repository.save(event);
+    }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -54,7 +92,6 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent>
         validateCommonFields(aggregateId, eventType);
         requireNotBlank(exchangeName, "RabbitMQ exchange name");
         requireNotBlank(routingKey, "RabbitMQ routing key");
-        Objects.requireNonNull(payload, "payload");
 
         JsonNode payloadJson = objectMapper.valueToTree(payload);
 
@@ -68,6 +105,14 @@ public abstract class AbstractOutboxService<T extends AbstractOutboxEvent>
         );
 
         repository.save(event);
+    }
+
+    private int extractSchemaId(byte[] payloadBytes) {
+        if (payloadBytes.length < 5 || payloadBytes[0] != 0) {
+            throw new IllegalStateException("Invalid Confluent Avro wire-format payload");
+        }
+
+        return java.nio.ByteBuffer.wrap(payloadBytes, 1, Integer.BYTES).getInt();
     }
 
 }
