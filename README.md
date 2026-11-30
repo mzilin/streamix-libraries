@@ -249,7 +249,88 @@ public class OutboxEvent extends AbstractOutboxEvent {}
 public interface OutboxEventRepository extends OutboxEventRepositoryBase<OutboxEvent> {}
 ```
 
-**3. Wire and schedule the relay** in a `@Component`:
+**3. Define your outbox service** by extending the appropriate base class:
+
+Pick the base class that matches the transports your service actually uses. Each base class only requires you to implement the factory method(s) for the transport(s) you need.
+
+| Transports used   | Extend                         | Inject as              |
+|-------------------|--------------------------------|------------------------|
+| Kafka only        | `AbstractKafkaOutboxService`   | `KafkaOutboxService`   |
+| RabbitMQ only     | `AbstractRabbitMqOutboxService`| `RabbitMqOutboxService`|
+| Both              | `AbstractOutboxService`        | `OutboxService`        |
+
+**Kafka only:**
+```java
+@Service
+public class MyOutboxService extends AbstractKafkaOutboxService<OutboxEvent> {
+
+    public MyOutboxService(OutboxEventRepository repository, ObjectMapper objectMapper,
+                           KafkaAvroSerializer kafkaAvroSerializer, Clock clock) {
+        super(repository, objectMapper, kafkaAvroSerializer, clock);
+    }
+
+    @Override
+    protected OutboxEvent createKafkaEvent(UUID aggregateId, String eventType, String topic,
+            byte[] payloadBytes, JsonNode payloadJson, Integer schemaId, Instant createdAt) {
+        return new OutboxEvent(aggregateId, eventType, topic, payloadBytes, payloadJson, schemaId, createdAt);
+    }
+}
+```
+
+**RabbitMQ only:**
+```java
+@Service
+public class MyOutboxService extends AbstractRabbitMqOutboxService<OutboxEvent> {
+
+    public MyOutboxService(OutboxEventRepository repository, ObjectMapper objectMapper, Clock clock) {
+        super(repository, objectMapper, clock);
+    }
+
+    @Override
+    protected OutboxEvent createRabbitMqEvent(UUID aggregateId, String eventType,
+            String exchangeName, String routingKey, JsonNode payloadJson, Instant createdAt) {
+        return new OutboxEvent(aggregateId, eventType, exchangeName, routingKey, payloadJson, createdAt);
+    }
+}
+```
+
+**Both transports:**
+```java
+@Service
+public class MyOutboxService extends AbstractOutboxService<OutboxEvent> {
+
+    public MyOutboxService(OutboxEventRepository repository, ObjectMapper objectMapper,
+                           KafkaAvroSerializer kafkaAvroSerializer, Clock clock) {
+        super(repository, objectMapper, kafkaAvroSerializer, clock);
+    }
+
+    @Override
+    protected OutboxEvent createKafkaEvent(UUID aggregateId, String eventType, String topic,
+            byte[] payloadBytes, JsonNode payloadJson, Integer schemaId, Instant createdAt) {
+        return new OutboxEvent(aggregateId, eventType, topic, payloadBytes, payloadJson, schemaId, createdAt);
+    }
+
+    @Override
+    protected OutboxEvent createRabbitMqEvent(UUID aggregateId, String eventType,
+            String exchangeName, String routingKey, JsonNode payloadJson, Instant createdAt) {
+        return new OutboxEvent(aggregateId, eventType, exchangeName, routingKey, payloadJson, createdAt);
+    }
+}
+```
+
+**4. Save events** from within a `@Transactional` method in your application service:
+
+```java
+// Kafka
+outboxService.save(aggregateId, "UserRegistered", "user.registered", kafkaPayload);
+
+// RabbitMQ
+outboxService.save(aggregateId, "WelcomeEmailRequest", "my.exchange", "my.routing.key", rabbitPayload);
+```
+
+> The base classes use `Propagation.MANDATORY` — they will throw if called outside an active transaction.
+
+**5. Wire and schedule the relay** in a `@Component`:
 
 ```java
 @Component
