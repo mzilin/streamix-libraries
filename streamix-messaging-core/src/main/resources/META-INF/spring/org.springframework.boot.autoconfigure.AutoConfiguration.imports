@@ -1,0 +1,2 @@
+com.mariuszilinskas.streamix.messaging.config.StreamixOutboxAutoConfiguration
+com.mariuszilinskas.streamix.messaging.config.StreamixOutboxMetricsAutoConfiguration
