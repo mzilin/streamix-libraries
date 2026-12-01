@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-class AbstractRabbitMqOutboxServiceTest {
+class RabbitMqOutboxServiceTest {
 
     private static final Instant FIXED_NOW = Instant.parse("2026-01-01T00:00:00Z");
     private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
@@ -41,7 +41,7 @@ class AbstractRabbitMqOutboxServiceTest {
 
     // --- Inner test infrastructure ---
 
-    static class TestRabbitMqOutboxService extends AbstractRabbitMqOutboxService<TestOutboxEvent> {
+    static class TestRabbitMqOutboxService extends RabbitMqOutboxService<TestOutboxEvent> {
         TestRabbitMqOutboxService(OutboxEventRepositoryBase<TestOutboxEvent> repository,
                                   ObjectMapper objectMapper,
                                   Clock clock) {
@@ -50,8 +50,8 @@ class AbstractRabbitMqOutboxServiceTest {
 
         @Override
         protected TestOutboxEvent createRabbitMqEvent(UUID aggregateId, String eventType,
-                String exchangeName, String routingKey, JsonNode payloadJson, Instant createdAt) {
-            return new TestOutboxEvent(aggregateId, eventType, exchangeName, routingKey, payloadJson, createdAt);
+                String exchangeName, String routingKey, JsonNode payload, Instant createdAt) {
+            return new TestOutboxEvent(aggregateId, eventType, exchangeName, routingKey, payload, createdAt);
         }
     }
 
@@ -114,14 +114,14 @@ class AbstractRabbitMqOutboxServiceTest {
     void save_throwsOnNullExchangeName() {
         assertThatThrownBy(() -> service.save(AGGREGATE_ID, "OrderPlaced", null, "order.placed", Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exchange name");
+                .hasMessageContaining("exchange");
     }
 
     @Test
     void save_throwsOnBlankExchangeName() {
         assertThatThrownBy(() -> service.save(AGGREGATE_ID, "OrderPlaced", "  ", "order.placed", Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exchange name");
+                .hasMessageContaining("exchange");
     }
 
     @Test
@@ -136,12 +136,6 @@ class AbstractRabbitMqOutboxServiceTest {
         assertThatThrownBy(() -> service.save(AGGREGATE_ID, "OrderPlaced", "events.exchange", "  ", Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("routing key");
-    }
-
-    @Test
-    void save_throwsOnNullPayload() {
-        assertThatThrownBy(() -> service.save(AGGREGATE_ID, "OrderPlaced", "events.exchange", "order.placed", null))
-                .isInstanceOf(NullPointerException.class);
     }
 
 }

@@ -1,6 +1,10 @@
 dependencies {
     api project(':streamix-messaging-core')
 
+    // Spring Boot
+    implementation 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
     // Optional framework integrations
     compileOnly 'org.springframework.boot:spring-boot-amqp'
     compileOnly 'org.springframework.amqp:spring-rabbit'

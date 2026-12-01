@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class AbstractKafkaOutboxServiceTest {
+class KafkaOutboxServiceTest {
 
     private static final Instant FIXED_NOW = Instant.parse("2026-01-01T00:00:00Z");
     private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
@@ -45,7 +45,7 @@ class AbstractKafkaOutboxServiceTest {
 
     // --- Inner test infrastructure ---
 
-    static class TestKafkaOutboxService extends AbstractKafkaOutboxService<TestOutboxEvent> {
+    static class TestKafkaOutboxService extends KafkaOutboxService<TestOutboxEvent> {
         TestKafkaOutboxService(OutboxEventRepositoryBase<TestOutboxEvent> repository,
                                ObjectMapper objectMapper,
                                KafkaAvroSerializer kafkaAvroSerializer,
