@@ -6,6 +6,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
     // Optional framework integrations
+    compileOnly 'org.springframework.data:spring-data-jpa'
     compileOnly 'org.springframework.boot:spring-boot-amqp'
     compileOnly 'org.springframework.amqp:spring-rabbit'
     compileOnly 'com.fasterxml.jackson.core:jackson-databind'
