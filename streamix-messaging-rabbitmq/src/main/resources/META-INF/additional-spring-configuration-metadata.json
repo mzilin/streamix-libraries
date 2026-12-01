@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "name": "streamix.messaging.rabbitmq.listener",
+      "sourceType": "com.mariuszilinskas.streamix.messaging.config.StreamixRabbitMqListenerAutoConfiguration"
+    }
+  ],
+  "properties": [
+    {
+      "name": "streamix.messaging.rabbitmq.listener.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable the Streamix RabbitMQ listener auto-configuration.",
+      "sourceType": "com.mariuszilinskas.streamix.messaging.config.StreamixRabbitMqListenerAutoConfiguration",
+      "defaultValue": false
+    }
+  ]
+}
