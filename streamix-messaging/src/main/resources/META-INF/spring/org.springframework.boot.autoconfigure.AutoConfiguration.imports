@@ -1,6 +1,0 @@
-com.mariuszilinskas.streamix.messaging.config.StreamixOutboxAutoConfiguration
-com.mariuszilinskas.streamix.messaging.config.StreamixOutboxMetricsAutoConfiguration
-com.mariuszilinskas.streamix.messaging.config.StreamixOutboxKafkaAutoConfiguration
-com.mariuszilinskas.streamix.messaging.config.StreamixOutboxRabbitAutoConfiguration
-com.mariuszilinskas.streamix.messaging.config.StreamixKafkaListenerAutoConfiguration
-com.mariuszilinskas.streamix.messaging.config.StreamixRabbitMqListenerAutoConfiguration
