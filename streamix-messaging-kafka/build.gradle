@@ -1,0 +1,28 @@
+dependencies {
+    api project(':streamix-messaging-core')
+
+    // Optional framework integrations
+    compileOnly 'org.springframework.boot:spring-boot-kafka'
+    compileOnly 'org.springframework.kafka:spring-kafka'
+    compileOnly 'com.fasterxml.jackson.core:jackson-databind'
+    compileOnly 'org.projectlombok:lombok'
+
+    // Configuration
+    implementation 'io.confluent:kafka-avro-serializer:8.4.1'
+    implementation 'tools.jackson.core:jackson-databind'
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    // Testing
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.data:spring-data-jpa'
+    testImplementation 'jakarta.persistence:jakarta.persistence-api'
+    testImplementation 'org.hibernate.orm:hibernate-core'
+    testImplementation 'org.springframework.boot:spring-boot-kafka'
+    testImplementation 'org.springframework.kafka:spring-kafka'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind'
+    testImplementation testFixtures(project(':streamix-messaging-core'))
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}

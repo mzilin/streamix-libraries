@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "name": "streamix.messaging.kafka.listener",
+      "sourceType": "com.mariuszilinskas.streamix.messaging.config.StreamixKafkaListenerAutoConfiguration"
+    }
+  ],
+  "properties": [
+    {
+      "name": "streamix.messaging.kafka.listener.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable the Streamix Kafka listener auto-configuration (DLT error handler, listener container factory).",
+      "sourceType": "com.mariuszilinskas.streamix.messaging.config.StreamixKafkaListenerAutoConfiguration",
+      "defaultValue": false
+    }
+  ]
+}

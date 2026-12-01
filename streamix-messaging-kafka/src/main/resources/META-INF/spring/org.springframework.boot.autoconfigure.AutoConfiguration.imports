@@ -1,0 +1,2 @@
+com.mariuszilinskas.streamix.messaging.config.StreamixOutboxKafkaAutoConfiguration
+com.mariuszilinskas.streamix.messaging.config.StreamixKafkaListenerAutoConfiguration
