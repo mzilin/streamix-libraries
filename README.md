@@ -290,32 +290,44 @@ public class OutboxEvent extends AbstractOutboxEvent {}
 public interface OutboxEventRepository extends OutboxEventRepositoryBase<OutboxEvent> {}
 ```
 
-**3. Wire and schedule the relay** in a `@Component`:
+**3. Wire the relay** in a `@Configuration` class:
+
+```java
+@Configuration
+@RequiredArgsConstructor
+public class OutboxRelayConfig {
+
+    private final OutboxEventRepository repository;
+    private final List<OutboxPublisher> publishers;
+    private final OutboxRelayProperties properties;
+    private final OutboxRetryPolicy retryPolicy;
+    private final TransactionTemplate transactionTemplate;
+    private final ObjectProvider<OutboxMetrics> metricsProvider;
+
+    @Bean
+    public OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate() {
+        return new OutboxRelayTemplate<>(
+            repository, publishers, properties,
+            retryPolicy,
+            transactionTemplate,
+            metricsProvider.getIfAvailable()
+        );
+    }
+}
+```
+
+**4. Schedule the relay** in a separate `@Component`:
 
 ```java
 @Component
 @RequiredArgsConstructor
 public class OutboxRelay {
 
-    private final OutboxEventRepository repository;
-    private final List<OutboxPublisher> publishers;
-    private final OutboxRelayProperties properties;
-    private final TransactionTemplate transactionTemplate;
-    private final Optional<OutboxMetrics> metrics;
-
-    @Bean
-    OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate() {
-        return new OutboxRelayTemplate<>(
-            repository, publishers, properties,
-            new OutboxRetryPolicy(properties.baseBackoffMs(), properties.maxBackoffMs()),
-            transactionTemplate,
-            metrics.orElse(null)
-        );
-    }
+    private final OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate;
 
     @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay-ms:5000}")
     public void relay() {
-        outboxRelayTemplate().relay();
+        outboxRelayTemplate.relay();
     }
 }
 ```
