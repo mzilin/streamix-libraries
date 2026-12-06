@@ -270,8 +270,7 @@ CREATE INDEX idx_outbox_events_pending
 
 CREATE INDEX idx_outbox_events_aggregate_id ON outbox_events (aggregate_id);
 
-CREATE INDEX idx_outbox_events_claimed_at
-    ON outbox_events (claimed_at) WHERE claimed_at IS NOT NULL;
+CREATE INDEX idx_outbox_events_claimed_at ON outbox_events (claimed_at) WHERE claimed_at IS NOT NULL;
 ```
 
 > Replace `<your_service_schema>` with your service's PostgreSQL schema name. The version number (`V<n>`) is chosen by the service. Additional columns or indexes can be added in a later migration without modifying this baseline.
