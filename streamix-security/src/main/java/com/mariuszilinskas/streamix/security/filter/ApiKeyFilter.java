@@ -13,11 +13,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
+import static com.mariuszilinskas.streamix.web.constant.Headers.API_KEY_HEADER;
+
 @NullMarked
 @RequiredArgsConstructor
 public class ApiKeyFilter extends OncePerRequestFilter {
-
-    private static final String API_KEY_HEADER = "X-API-Key";
 
     private final SecurityProperties securityProperties;
 
@@ -43,11 +43,15 @@ public class ApiKeyFilter extends OncePerRequestFilter {
         }
 
         byte[] providedBytes = providedKey.getBytes(StandardCharsets.UTF_8);
-
         boolean valid = false;
 
         for (String expectedKey : securityProperties.inboundKeys().values()) {
-            valid |= MessageDigest.isEqual(expectedKey.getBytes(StandardCharsets.UTF_8), providedBytes);
+            if (expectedKey.isBlank()) {
+                continue;
+            }
+
+            byte[] expectedBytes = expectedKey.getBytes(StandardCharsets.UTF_8);
+            valid |= MessageDigest.isEqual(expectedBytes, providedBytes);
         }
 
         return valid;

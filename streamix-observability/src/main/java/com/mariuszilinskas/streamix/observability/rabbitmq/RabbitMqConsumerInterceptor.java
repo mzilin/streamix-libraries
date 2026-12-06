@@ -2,6 +2,7 @@ package com.mariuszilinskas.streamix.observability.rabbitmq;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.NonNull;
@@ -31,9 +32,9 @@ public final class RabbitMqConsumerInterceptor implements MethodInterceptor {
         if (message != null) {
             Map<String, Object> headers = message.getMessageProperties().getHeaders();
             correlationId = LogContextManager.resolveCorrelationId(
-                    headerAsString(headers.get(LogContext.CORRELATION_ID_HEADER))
+                    headerAsString(headers.get(Headers.CORRELATION_ID_HEADER))
             );
-            userId = headerAsString(headers.get(LogContext.USER_ID_HEADER));
+            userId = headerAsString(headers.get(Headers.USER_ID_HEADER));
         } else {
             correlationId = LogContextManager.resolveCorrelationId(null);
         }

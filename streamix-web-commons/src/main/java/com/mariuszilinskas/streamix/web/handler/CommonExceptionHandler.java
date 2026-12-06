@@ -7,9 +7,7 @@ import com.mariuszilinskas.streamix.web.exception.ResourceNotFoundException;
 import com.mariuszilinskas.streamix.web.response.error.ErrorResponse;
 import com.mariuszilinskas.streamix.web.response.error.FieldErrorResponse;
 import jakarta.validation.ConstraintViolationException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,10 +21,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public abstract class CommonExceptionHandler {
-
-    private static final Logger logger = LoggerFactory.getLogger(CommonExceptionHandler.class);
 
     // ----------------- Request Validations ----------------------
 
@@ -78,7 +75,7 @@ public abstract class CommonExceptionHandler {
 
     private ResponseEntity<FieldErrorResponse> buildFieldErrorResponse(Map<String, String> errors) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
-        logger.debug("Status: {}, Validation errors: {}", status.value(), errors);
+        log.debug("Status: {}, Validation errors: {}", status.value(), errors);
         FieldErrorResponse errorResponse = new FieldErrorResponse(errors, status.value(), status.getReasonPhrase());
         return ResponseEntity.status(status).body(errorResponse);
     }
@@ -102,7 +99,7 @@ public abstract class CommonExceptionHandler {
 
     @ExceptionHandler(DownstreamServiceException.class)
     public ResponseEntity<ErrorResponse> handleDownstreamServiceException(DownstreamServiceException ex) {
-        logger.error("Downstream service '{}' returned an unexpected error", ex.getServiceName(), ex);
+        log.error("Downstream service '{}' returned an unexpected error", ex.getServiceName(), ex);
         return buildErrorResponse(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -140,9 +137,9 @@ public abstract class CommonExceptionHandler {
 
     private void logErrorMessage(HttpStatus status, String message, Exception ex) {
         if (status.is5xxServerError()) {
-            logger.error("Status: {}, Message: '{}'", status.value(), message, ex);
+            log.error("Status: {}, Message: '{}'", status.value(), message, ex);
         } else {
-            logger.info("Status: {}, Message: '{}'", status.value(), message);
+            log.info("Status: {}, Message: '{}'", status.value(), message);
         }
     }
 

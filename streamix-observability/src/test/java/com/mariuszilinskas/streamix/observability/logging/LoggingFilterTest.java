@@ -2,6 +2,7 @@ package com.mariuszilinskas.streamix.observability.logging;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -26,8 +27,8 @@ class LoggingFilterTest {
     void populatesAllMdcKeysOnRequest() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         String correlationId = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
-        request.addHeader(LogContext.CORRELATION_ID_HEADER, correlationId);
-        request.addHeader(LogContext.USER_ID_HEADER, "user-42");
+        request.addHeader(Headers.CORRELATION_ID_HEADER, correlationId);
+        request.addHeader(Headers.USER_ID_HEADER, "user-42");
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
@@ -35,7 +36,7 @@ class LoggingFilterTest {
         filter.doFilter(request, response, chain);
 
         verify(chain).doFilter(request, response);
-        assertThat(response.getHeader(LogContext.CORRELATION_ID_HEADER)).isEqualTo(correlationId);
+        assertThat(response.getHeader(Headers.CORRELATION_ID_HEADER)).isEqualTo(correlationId);
     }
 
     @Test
@@ -46,7 +47,7 @@ class LoggingFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        String echoed = response.getHeader(LogContext.CORRELATION_ID_HEADER);
+        String echoed = response.getHeader(Headers.CORRELATION_ID_HEADER);
         assertThat(echoed).isNotNull();
         assertThat(LogContextManager.isValidCorrelationId(echoed)).isTrue();
     }
@@ -54,13 +55,13 @@ class LoggingFilterTest {
     @Test
     void generatesCorrelationIdForInvalidUuid() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader(LogContext.CORRELATION_ID_HEADER, "not-a-uuid");
+        request.addHeader(Headers.CORRELATION_ID_HEADER, "not-a-uuid");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
         filter.doFilter(request, response, chain);
 
-        String echoed = response.getHeader(LogContext.CORRELATION_ID_HEADER);
+        String echoed = response.getHeader(Headers.CORRELATION_ID_HEADER);
         assertThat(echoed).isNotEqualTo("not-a-uuid");
         assertThat(LogContextManager.isValidCorrelationId(echoed)).isTrue();
     }

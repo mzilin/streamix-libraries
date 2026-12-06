@@ -1,11 +1,10 @@
 package com.mariuszilinskas.streamix.security.service;
 
 import com.mariuszilinskas.streamix.security.properties.SecurityProperties;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import org.springframework.http.HttpHeaders;
 
 public class OutboundApiKeyServiceImpl implements OutboundApiKeyService {
-
-    private static final String API_KEY_HEADER = "X-API-Key";
 
     private final SecurityProperties securityProperties;
 
@@ -20,7 +19,7 @@ public class OutboundApiKeyServiceImpl implements OutboundApiKeyService {
 
     @Override
     public void apply(String serviceName, HttpHeaders headers) {
-        headers.set(API_KEY_HEADER, resolveApiKey(serviceName));
+        headers.set(Headers.API_KEY_HEADER, resolveApiKey(serviceName));
     }
 
     private String resolveApiKey(String serviceName) {

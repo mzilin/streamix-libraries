@@ -2,6 +2,7 @@ package com.mariuszilinskas.streamix.observability.logging;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,9 +33,9 @@ public final class LoggingFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String correlationId = LogContextManager.resolveCorrelationId(
-                request.getHeader(LogContext.CORRELATION_ID_HEADER)
+                request.getHeader(Headers.CORRELATION_ID_HEADER)
         );
-        String userId = request.getHeader(LogContext.USER_ID_HEADER);
+        String userId = request.getHeader(Headers.USER_ID_HEADER);
 
         Map<String, String> previousContext = MDC.getCopyOfContextMap();
 
@@ -43,7 +44,7 @@ public final class LoggingFilter extends OncePerRequestFilter {
             LogContextManager.put(LogContext.MDC_USER_ID, userId);
             LogContextManager.put(LogContext.MDC_SERVICE, serviceName);
             LogContextManager.put(LogContext.MDC_ENVIRONMENT, environment);
-            response.setHeader(LogContext.CORRELATION_ID_HEADER, correlationId);
+            response.setHeader(Headers.CORRELATION_ID_HEADER, correlationId);
             filterChain.doFilter(request, response);
         } finally {
             restoreContext(previousContext);

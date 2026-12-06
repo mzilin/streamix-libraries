@@ -1,0 +1,2 @@
+com.mariuszilinskas.streamix.messaging.config.StreamixOutboxRabbitAutoConfiguration
+com.mariuszilinskas.streamix.messaging.config.StreamixRabbitMqListenerAutoConfiguration

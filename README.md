@@ -17,6 +17,10 @@ For a complete system overview and links to all microservices, please refer to t
 * [Packages](#packages)
   * [streamix-cryptography](#streamix-cryptography)
   * [streamix-data-masking](#streamix-data-masking)
+  * [streamix-event-contracts-kafka](#streamix-event-contracts-kafka)
+  * [streamix-messaging-core](#streamix-messaging-core)
+  * [streamix-messaging-kafka](#streamix-messaging-kafka)
+  * [streamix-messaging-rabbitmq](#streamix-messaging-rabbitmq)
   * [streamix-observability](#streamix-observability)
   * [streamix-security](#streamix-security)
   * [streamix-web-commons](#streamix-web-commons)
@@ -168,6 +172,364 @@ The default `MaskingServiceImpl` bean is guarded with `@ConditionalOnMissingBean
 
 ---
 
+### streamix-event-contracts-kafka
+
+Shared library that provides Avro-generated event contract classes for all Kafka topics in the Streamix platform. Services produce and consume these types directly — no local schema duplication, no drift between producers and consumers.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-event-contracts-kafka'
+```
+
+No auto-configuration. The library exposes generated Java classes only; wiring is the service's responsibility.
+
+#### Events
+
+| Class                        | Published by          | Fields                                                    |
+|------------------------------|-----------------------|-----------------------------------------------------------|
+| `UserRegisteredEvent`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
+| `IdentityVerifiedEvent`      | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
+| `UserDeletionRequestedEvent` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+| `UserDeletedEvent`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+
+All events share the same envelope fields (`eventId` UUID, `eventVersion` string, `occurredAt` timestamp-millis) and are defined as Avro schemas (`.avsc`) under `src/main/avro/`. Java classes are generated at build time by the [Avro Gradle plugin](https://github.com/davidmc24/gradle-avro-plugin).
+
+#### Usage
+
+Use the generated classes directly when building or consuming Kafka messages:
+
+```java
+UserRegisteredEvent event = UserRegisteredEvent.newBuilder()
+        .setEventId(UUID.randomUUID().toString())
+        .setEventVersion("1.0")
+        .setOccurredAt(Instant.now().toEpochMilli())
+        .setUserId(user.getId().toString())
+        .setEmail(user.getEmail())
+        .setFirstName(user.getFirstName())
+        .setLastName(user.getLastName())
+        .setCountry(user.getCountry())
+        .build();
+```
+
+---
+
+### streamix-messaging-core
+
+Transport-agnostic foundation for the **Transactional Outbox Pattern**. Provides the shared event model, repository contract, relay engine, retry policy, and metrics. Services do not depend on this module directly — they depend on one or both of the transport modules below, which expose all core types transitively.
+
+#### What activates automatically
+
+| Classpath contains                     | What gets registered              |
+|----------------------------------------|-----------------------------------|
+| Always (auto-configuration is present) | `OutboxRetryPolicy`, `Clock`      |
+| `micrometer-core` + `MeterRegistry` bean | `OutboxMetrics`                 |
+
+> `OutboxRelayTemplate` is **not** auto-registered. Each service must instantiate and schedule it manually.
+
+#### Setup
+
+#### Database migration
+
+Before defining your event entity, create the `outbox_events` table. Copy this Flyway migration file into your service:
+
+```sql
+-- File: src/main/resources/db/migration/V<n>__create_outbox_tables_and_indexes.sql
+
+SET search_path TO <your_service_schema>;  -- replace with your service schema
+
+CREATE TABLE outbox_events (
+    id              UUID         NOT NULL DEFAULT gen_random_uuid(),
+    aggregate_id    UUID         NOT NULL,
+    event_type      VARCHAR(150) NOT NULL,
+    destination     VARCHAR(20)  NOT NULL,
+    topic           VARCHAR(255),
+    routing_key     VARCHAR(255),
+    exchange_name   VARCHAR(255),
+    payload_bytes   BYTEA,
+    payload_json    JSONB,
+    schema_id       INTEGER,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    published_at    TIMESTAMPTZ,
+    attempts        INTEGER      NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ,
+    failed_at       TIMESTAMPTZ,
+    last_error      TEXT,
+    claimed_by      VARCHAR(255),
+    claimed_at      TIMESTAMPTZ,
+    claim_token     UUID,
+
+    CONSTRAINT pk_outbox_events PRIMARY KEY (id),
+    CONSTRAINT ck_outbox_events_destination CHECK (destination IN ('KAFKA', 'RABBITMQ')),
+    CONSTRAINT ck_outbox_events_attempts CHECK (attempts >= 0),
+    CONSTRAINT ck_outbox_events_publication_state CHECK (published_at IS NULL OR failed_at IS NULL)
+);
+
+CREATE INDEX idx_outbox_events_pending
+    ON outbox_events (next_attempt_at, created_at)
+    WHERE published_at IS NULL AND failed_at IS NULL;
+
+CREATE INDEX idx_outbox_events_aggregate_id ON outbox_events (aggregate_id);
+
+CREATE INDEX idx_outbox_events_claimed_at ON outbox_events (claimed_at) WHERE claimed_at IS NOT NULL;
+```
+
+> Replace `<your_service_schema>` with your service's PostgreSQL schema name. The version number (`V<n>`) is chosen by the service. Additional columns or indexes can be added in a later migration without modifying this baseline.
+
+**1. Define your event entity** by extending `AbstractOutboxEvent`:
+
+```java
+@Entity
+@Table(name = "outbox_events", schema = "my_service")
+public class OutboxEvent extends AbstractOutboxEvent {}
+```
+
+**2. Define your repository** by extending `OutboxEventRepositoryBase`:
+
+```java
+@Repository
+public interface OutboxEventRepository extends OutboxEventRepositoryBase<OutboxEvent> {}
+```
+
+**3. Wire the relay** in a `@Configuration` class:
+
+```java
+@Configuration
+@RequiredArgsConstructor
+public class OutboxRelayConfig {
+
+    private final OutboxEventRepository repository;
+    private final List<OutboxPublisher> publishers;
+    private final OutboxRelayProperties properties;
+    private final OutboxRetryPolicy retryPolicy;
+    private final TransactionTemplate transactionTemplate;
+    private final ObjectProvider<OutboxMetrics> metricsProvider;
+
+    @Bean
+    public OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate() {
+        return new OutboxRelayTemplate<>(
+            repository, publishers, properties,
+            retryPolicy,
+            transactionTemplate,
+            metricsProvider.getIfAvailable()
+        );
+    }
+}
+```
+
+**4. Schedule the relay** in a separate `@Component`:
+
+```java
+@Component
+@RequiredArgsConstructor
+public class OutboxRelayScheduler {
+
+    private final OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate;
+
+    @Scheduled(fixedDelayString = "${streamix.outbox.relay.fixed-delay-ms}")
+    public void relay() {
+        outboxRelayTemplate.relay();
+    }
+}
+```
+
+#### Relay configuration
+
+```yaml
+streamix:
+  outbox:
+    relay:
+      batch-size: 50          # events per relay() run (default: 50)
+      max-attempts: 10        # retries before FAILED (default: 10)
+      base-backoff-ms: 5000   # initial retry delay in ms (default: 5000)
+      max-backoff-ms: 160000  # maximum retry delay in ms (default: 160000)
+      lease-duration-ms: 30000
+```
+
+#### Delivery guarantee
+
+Events are published with **at-least-once** delivery — consumers must be idempotent. Retries use exponential backoff with ±25% jitter. An event is marked `FAILED` after exhausting `max-attempts`.
+
+#### Metrics (when Micrometer is present)
+
+| Metric                    | Tags          |
+|---------------------------|---------------|
+| `outbox.events.published` | `destination` |
+| `outbox.events.failed`    | `destination` |
+| `outbox.events.retried`   | `destination` |
+| `outbox.relay.duration`   | —             |
+
+---
+
+### streamix-messaging-kafka
+
+Kafka-specific implementation of the outbox pattern. Depends on `streamix-messaging-core` and exposes all core types transitively.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-messaging-kafka'
+```
+
+No `@EnableXxx` annotation is required. Beans are registered automatically based on what is on the classpath.
+
+#### What activates automatically
+
+| Classpath contains                            | What gets registered    |
+|-----------------------------------------------|-------------------------|
+| `spring-kafka` + `KafkaProperties` bean       | `outboxKafkaTemplate`   |
+| `spring-kafka` + `outboxKafkaTemplate` bean   | `KafkaOutboxPublisher`  |
+| `spring-kafka` + `streamix.messaging.kafka.listener.enabled=true` | Kafka listener container factory with DLT error handler |
+
+#### Setup
+
+**Define your outbox service** by extending `KafkaOutboxService`:
+
+```java
+@Service
+public class MyOutboxService extends KafkaOutboxService<OutboxEvent> {
+
+    public MyOutboxService(OutboxEventRepository repository, ObjectMapper objectMapper,
+                           KafkaAvroSerializer kafkaAvroSerializer, Clock clock) {
+        super(repository, objectMapper, kafkaAvroSerializer, clock);
+    }
+
+    @Override
+    protected OutboxEvent createKafkaEvent(UUID aggregateId, String eventType, String topic,
+            byte[] payloadBytes, JsonNode payloadJson, Integer schemaId, Instant createdAt) {
+        return new OutboxEvent(aggregateId, eventType, topic, payloadBytes, payloadJson, schemaId, createdAt);
+    }
+}
+```
+
+**Save events** from within a `@Transactional` method:
+
+```java
+myOutboxService.save(aggregateId, "UserRegistered", "user.registered", kafkaPayload);
+```
+
+> `KafkaOutboxService` uses `Propagation.MANDATORY` — it will throw if called outside an active transaction.
+
+#### Configuration
+
+```yaml
+streamix:
+  outbox:
+    relay:
+      kafka:
+        publish-timeout-ms: 10000   # Kafka blocking send timeout in ms (default: 10000)
+  messaging:
+    kafka:
+      listener:
+        enabled: true               # enable DLT error handler and listener container factory
+```
+
+#### Overriding a bean
+
+`outboxKafkaTemplate` and `KafkaOutboxPublisher` are guarded with `@ConditionalOnMissingBean`. Register your own bean of the same name or type to replace the default.
+
+---
+
+### streamix-messaging-rabbitmq
+
+RabbitMQ-specific implementation of the outbox pattern. Depends on `streamix-messaging-core` and exposes all core types transitively.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-messaging-rabbitmq'
+```
+
+No `@EnableXxx` annotation is required. Beans are registered automatically based on what is on the classpath.
+
+#### What activates automatically
+
+| Classpath contains                                   | What gets registered          |
+|------------------------------------------------------|-------------------------------|
+| `spring-rabbit` + `ConnectionFactory` bean           | `outboxRabbitTemplate`        |
+| `spring-rabbit` + `outboxRabbitTemplate` bean        | `RabbitMqOutboxPublisher`     |
+| `spring-rabbit` + `streamix.messaging.rabbitmq.listener.enabled=true` | `JacksonJsonMessageConverter` |
+
+#### Setup
+
+**Define your outbox service** by extending `RabbitMqOutboxService`:
+
+```java
+@Service
+public class MyOutboxService extends RabbitMqOutboxService<OutboxEvent> {
+
+    public MyOutboxService(OutboxEventRepository repository, ObjectMapper objectMapper, Clock clock) {
+        super(repository, objectMapper, clock);
+    }
+
+    @Override
+    protected OutboxEvent createRabbitMqEvent(UUID aggregateId, String eventType,
+            String exchangeName, String routingKey, JsonNode payload, Instant createdAt) {
+        return new OutboxEvent(aggregateId, eventType, exchangeName, routingKey, payload, createdAt);
+    }
+}
+```
+
+**Save events** from within a `@Transactional` method:
+
+```java
+myOutboxService.save(aggregateId, "WelcomeEmailRequest", "my.exchange", "my.routing.key", rabbitPayload);
+```
+
+> `RabbitMqOutboxService` uses `Propagation.MANDATORY` — it will throw if called outside an active transaction.
+
+#### Configuration
+
+Enable publisher confirms in `application.yml`:
+
+```yaml
+spring:
+  rabbitmq:
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+streamix:
+  outbox:
+    relay:
+      rabbitmq:
+        confirm-timeout-ms: 5000    # broker ACK timeout in ms (default: 5000)
+  messaging:
+    rabbitmq:
+      listener:
+        enabled: true               # enable Jackson message converter for listeners
+```
+
+#### Overriding a bean
+
+`outboxRabbitTemplate` and `RabbitMqOutboxPublisher` are guarded with `@ConditionalOnMissingBean`. Register your own bean of the same name or type to replace the default.
+
+---
+
+#### Using both Kafka and RabbitMQ
+
+Add both transport artifacts and define two separate outbox services. Inject them independently — both participate in the same caller-managed database transaction.
+
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-messaging-kafka'
+implementation 'com.mariuszilinskas.streamix:streamix-messaging-rabbitmq'
+```
+
+```java
+@Service
+@RequiredArgsConstructor
+public class MyBusinessService {
+
+    private final MyKafkaOutboxService kafkaOutboxService;
+    private final MyRabbitMqOutboxService rabbitMqOutboxService;
+
+    @Transactional
+    public void processOrder(Order order) {
+        orderRepository.save(order);
+        kafkaOutboxService.save(order.getId(), "OrderPlaced", "orders.topic", kafkaPayload);
+        rabbitMqOutboxService.save(order.getId(), "OrderPlaced", "orders.exchange", "order.placed", rabbitPayload);
+    }
+}
+```
+
+---
+
 ### streamix-observability
 
 Shared library that propagates `correlation_id` and `user_id` through MDC (Mapped Diagnostic Context) across all transport layers — HTTP, gRPC, RabbitMQ, Kafka, and async threads.
@@ -183,11 +545,11 @@ No `@EnableXxx` annotation is required. Spring Boot auto-configuration activates
 
 | Classpath contains       | What gets registered                                                        |
 |--------------------------|-----------------------------------------------------------------------------|
-| `jakarta.servlet-api`    | `StreamixLoggingFilter` — sets MDC on every inbound HTTP request            |
-| `grpc-api`               | `StreamixGrpcServerInterceptor` + `StreamixGrpcClientInterceptor`           |
-| `spring-rabbit`          | `StreamixRabbitConsumerInterceptor` + `StreamixRabbitProducerPostProcessor` |
-| `spring-kafka`           | `StreamixKafkaConsumerInterceptor`                                          |
-| `spring-core` (always)   | `StreamixMdcTaskDecorator`                                                  |
+| `jakarta.servlet-api`    | `LoggingFilter` — sets MDC on every inbound HTTP request                    |
+| `grpc-api`               | `GrpcServerInterceptor` + `GrpcClientInterceptor`                           |
+| `spring-rabbit`          | `RabbitMqConsumerInterceptor` + `RabbitMqProducerPostProcessor`             |
+| `spring-kafka`           | `KafkaConsumerInterceptor` + `KafkaProducerInterceptor`                     |
+| `spring-core` (always)   | `MdcTaskDecorator`                                                          |
 
 #### MDC keys set per request
 
@@ -227,10 +589,12 @@ No `@EnableXxx` annotation is required. Both beans are registered automatically 
 
 #### What activates automatically
 
-| Bean                   | Purpose                                                              |
-|------------------------|----------------------------------------------------------------------|
-| `ApiKeyFilter`         | Validates the `X-API-Key` header on every inbound HTTP request       |
-| `OutboundApiKeyService` | Attaches the correct `X-API-Key` header to outbound HTTP requests   |
+| Bean                      | Purpose                                                                        |
+|---------------------------|--------------------------------------------------------------------------------|
+| `ApiKeyFilter`            | Validates the `X-API-Key` header on every inbound HTTP request                 |
+| `RoleAuthenticationFilter` | Reads `X-User-Id` and `X-User-Role` headers and sets the Spring Security context |
+| `SecurityFilterChain`     | Configures stateless security with API key and role filters applied in order   |
+| `OutboundApiKeyService`   | Attaches the correct `X-API-Key` header to outbound HTTP requests              |
 
 #### Configuration
 
@@ -279,7 +643,7 @@ public class UserServiceClient {
 
 #### Overriding a bean
 
-`ApiKeyFilter` is guarded with `@ConditionalOnMissingBean(ApiKeyFilter.class)`. The default `OutboundApiKeyService` implementation (`OutboundApiKeyServiceImpl`) is guarded with `@ConditionalOnMissingBean` on its concrete type. To replace it, register your own `OutboundApiKeyServiceImpl` bean.
+`ApiKeyFilter`, `RoleAuthenticationFilter`, and `SecurityFilterChain` are each guarded with `@ConditionalOnMissingBean` on their concrete type. The default `OutboundApiKeyService` implementation (`OutboundApiKeyServiceImpl`) is guarded with `@ConditionalOnMissingBean` on its concrete type. Register your own bean of the same type to replace any of the defaults.
 
 ---
 
@@ -389,6 +753,10 @@ Maven Local publishes artifacts to `~/.m2/repository/` on your machine. It is us
 ```bash
 ./gradlew :streamix-cryptography:publishToMavenLocal
 ./gradlew :streamix-data-masking:publishToMavenLocal
+./gradlew :streamix-event-contracts-kafka:publishToMavenLocal
+./gradlew :streamix-messaging-core:publishToMavenLocal
+./gradlew :streamix-messaging-kafka:publishToMavenLocal
+./gradlew :streamix-messaging-rabbitmq:publishToMavenLocal
 ./gradlew :streamix-observability:publishToMavenLocal
 ./gradlew :streamix-security:publishToMavenLocal
 ./gradlew :streamix-web-commons:publishToMavenLocal
@@ -426,6 +794,10 @@ export GITHUB_TOKEN=<your-github-token>
 ```bash
 ./gradlew :streamix-cryptography:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-data-masking:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-event-contracts-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-messaging-core:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-messaging-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-messaging-rabbitmq:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-observability:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-security:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-web-commons:publishMavenJavaPublicationToGitHubPackagesRepository
@@ -473,6 +845,10 @@ export CODE_ARTIFACT_TOKEN=$(aws codeartifact get-authorization-token \
 ```bash
 ./gradlew :streamix-cryptography:publish
 ./gradlew :streamix-data-masking:publish
+./gradlew :streamix-event-contracts-kafka:publish
+./gradlew :streamix-messaging-core:publish
+./gradlew :streamix-messaging-kafka:publish
+./gradlew :streamix-messaging-rabbitmq:publish
 ./gradlew :streamix-observability:publish
 ./gradlew :streamix-security:publish
 ./gradlew :streamix-web-commons:publish
@@ -509,6 +885,10 @@ To run tests for a specific package:
 ```bash
 ./gradlew :streamix-cryptography:test
 ./gradlew :streamix-data-masking:test
+./gradlew :streamix-event-contracts-kafka:test
+./gradlew :streamix-messaging-core:test
+./gradlew :streamix-messaging-kafka:test
+./gradlew :streamix-messaging-rabbitmq:test
 ./gradlew :streamix-observability:test
 ./gradlew :streamix-security:test
 ./gradlew :streamix-web-commons:test

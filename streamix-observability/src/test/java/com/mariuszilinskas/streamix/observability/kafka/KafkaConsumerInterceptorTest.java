@@ -2,6 +2,7 @@ package com.mariuszilinskas.streamix.observability.kafka;
 
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
+import com.mariuszilinskas.streamix.web.constant.Headers;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.internals.RecordHeaders;
@@ -34,10 +35,10 @@ class KafkaConsumerInterceptorTest {
     private ConsumerRecord<Object, Object> recordWithHeaders(String correlationId, String userId) {
         RecordHeaders headers = new RecordHeaders();
         if (correlationId != null) {
-            headers.add(LogContext.CORRELATION_ID_HEADER, correlationId.getBytes(StandardCharsets.UTF_8));
+            headers.add(Headers.CORRELATION_ID_HEADER, correlationId.getBytes(StandardCharsets.UTF_8));
         }
         if (userId != null) {
-            headers.add(LogContext.USER_ID_HEADER, userId.getBytes(StandardCharsets.UTF_8));
+            headers.add(Headers.USER_ID_HEADER, userId.getBytes(StandardCharsets.UTF_8));
         }
         return new ConsumerRecord<Object, Object>(
                 "topic", 0, 0L, 0L, TimestampType.NO_TIMESTAMP_TYPE, 0, 0, null, null, headers, Optional.empty()
