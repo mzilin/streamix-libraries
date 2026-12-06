@@ -321,11 +321,11 @@ public class OutboxRelayConfig {
 ```java
 @Component
 @RequiredArgsConstructor
-public class OutboxRelay {
+public class OutboxRelayScheduler {
 
     private final OutboxRelayTemplate<OutboxEvent> outboxRelayTemplate;
 
-    @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay-ms:5000}")
+    @Scheduled(fixedDelayString = "${streamix.outbox.relay.fixed-delay-ms}")
     public void relay() {
         outboxRelayTemplate.relay();
     }
