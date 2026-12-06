@@ -7,4 +7,4 @@ public record PasswordResetEmailRequested(
         String firstName,
         String email,
         String resetToken
-) implements PlatformEmail {}
+) {}

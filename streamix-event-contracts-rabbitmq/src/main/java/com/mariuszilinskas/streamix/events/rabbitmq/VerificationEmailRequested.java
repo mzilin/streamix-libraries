@@ -7,4 +7,4 @@ public record VerificationEmailRequested(
         String firstName,
         String email,
         String verificationToken
-) implements PlatformEmail {}
+) {}

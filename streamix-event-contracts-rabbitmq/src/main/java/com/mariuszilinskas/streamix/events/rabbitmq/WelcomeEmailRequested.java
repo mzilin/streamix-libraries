@@ -6,4 +6,4 @@ public record WelcomeEmailRequested(
         UUID userId,
         String firstName,
         String email
-) implements PlatformEmail {}
+) {}
