@@ -8,4 +8,7 @@ repositories {
 
 dependencies {
     api 'org.apache.avro:avro:1.12.2'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
