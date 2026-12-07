@@ -1,6 +1,6 @@
 {
   "type": "record",
-  "name": "UserIdentityVerified",
+  "name": "UserEmailVerified",
   "namespace": "com.mariuszilinskas.streamix.events.kafka",
   "fields": [
     {"name": "eventId",      "type": {"type": "string", "logicalType": "uuid"}},

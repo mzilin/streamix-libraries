@@ -188,7 +188,7 @@ No auto-configuration. The library exposes generated Java classes only; wiring i
 | Class                        | Published by          | Fields                                                    |
 |------------------------------|-----------------------|-----------------------------------------------------------|
 | `UserRegistered`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
-| `UserIdentityVerified`  | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
+| `UserEmailyVerified`  | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
 | `UserDeletionRequested` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
 | `UserDeleted`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
 
