@@ -187,10 +187,10 @@ No auto-configuration. The library exposes generated Java classes only; wiring i
 
 | Class                        | Published by          | Fields                                                    |
 |------------------------------|-----------------------|-----------------------------------------------------------|
-| `UserRegisteredEvent`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
-| `IdentityVerifiedEvent`      | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
-| `UserDeletionRequestedEvent` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
-| `UserDeletedEvent`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+| `UserRegistered`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
+| `UserIdentityVerified`  | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
+| `UserDeletionRequested` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+| `UserDeleted`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
 
 All events share the same envelope fields (`eventId` UUID, `eventVersion` string, `occurredAt` timestamp-millis) and are defined as Avro schemas (`.avsc`) under `src/main/avro/`. Java classes are generated at build time by the [Avro Gradle plugin](https://github.com/davidmc24/gradle-avro-plugin).
 
@@ -199,7 +199,7 @@ All events share the same envelope fields (`eventId` UUID, `eventVersion` string
 Use the generated classes directly when building or consuming Kafka messages:
 
 ```java
-UserRegisteredEvent event = UserRegisteredEvent.newBuilder()
+UserRegistered event = UserRegistered.newBuilder()
         .setEventId(UUID.randomUUID().toString())
         .setEventVersion("1.0")
         .setOccurredAt(Instant.now().toEpochMilli())
