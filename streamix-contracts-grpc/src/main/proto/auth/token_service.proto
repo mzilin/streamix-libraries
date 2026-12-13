@@ -3,7 +3,7 @@ package streamix.auth;
 option java_multiple_files = true;
 option java_package = "com.mariuszilinskas.streamix.contracts.grpc.auth";
 
-import "common/user_types.proto";
+import "user/user.proto";
 
 service TokenService {
   rpc IssueTokens (IssueTokensRequest) returns (IssueTokensResponse);
@@ -11,9 +11,9 @@ service TokenService {
 
 message IssueTokensRequest {
   string user_id = 1;
-  repeated streamix.common.UserRole roles = 2;
-  repeated streamix.common.UserAuthority authorities = 3;
-  streamix.common.UserStatus status = 4;
+  repeated streamix.user.UserRole roles = 2;
+  repeated streamix.user.UserAuthority authorities = 3;
+  streamix.user.UserStatus status = 4;
 }
 
 message IssueTokensResponse {

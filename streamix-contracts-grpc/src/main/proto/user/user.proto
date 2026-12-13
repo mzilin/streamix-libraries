@@ -1,7 +1,7 @@
 syntax = "proto3";
-package streamix.common;
+package streamix.user;
 option java_multiple_files = true;
-option java_package = "com.mariuszilinskas.streamix.contracts.grpc.common";
+option java_package = "com.mariuszilinskas.streamix.contracts.grpc.user";
 
 enum UserRole {
   USER_ROLE_UNSPECIFIED = 0;

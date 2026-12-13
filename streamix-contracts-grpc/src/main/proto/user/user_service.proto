@@ -3,7 +3,7 @@ package streamix.user;
 option java_multiple_files = true;
 option java_package = "com.mariuszilinskas.streamix.contracts.grpc.user";
 
-import "common/user_types.proto";
+import "user/user.proto";
 
 service UserService {
   rpc GetAuthDetailsByEmail (GetAuthDetailsByEmailRequest) returns (AuthDetailsResponse);
@@ -25,9 +25,9 @@ message GetUserRequest {
 
 message AuthDetailsResponse {
   string user_id = 1;
-  repeated streamix.common.UserRole roles = 2;
-  repeated streamix.common.UserAuthority authorities = 3;
-  streamix.common.UserStatus status = 4;
+  repeated UserRole roles = 2;
+  repeated UserAuthority authorities = 3;
+  UserStatus status = 4;
 }
 
 message UserResponse {
