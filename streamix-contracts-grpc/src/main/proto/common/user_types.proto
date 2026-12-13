@@ -1,0 +1,24 @@
+syntax = "proto3";
+package streamix.common;
+option java_multiple_files = true;
+option java_package = "com.mariuszilinskas.streamix.contracts.grpc.common";
+
+enum UserRole {
+  USER_ROLE_UNSPECIFIED = 0;
+  USER_ROLE_USER = 1;
+  USER_ROLE_ADMIN = 2;
+}
+
+enum UserAuthority {
+  USER_AUTHORITY_UNSPECIFIED = 0;
+  USER_AUTHORITY_MANAGE_SETTINGS = 1;
+}
+
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  USER_STATUS_PENDING = 1;
+  USER_STATUS_ACTIVE = 2;
+  USER_STATUS_INACTIVE = 3;
+  USER_STATUS_LOCKED = 4;
+  USER_STATUS_SUSPENDED = 5;
+}

@@ -1,7 +1,7 @@
 {
   "type": "record",
-  "name": "UserDeletionRequestedEvent",
-  "namespace": "com.mariuszilinskas.streamix.events",
+  "name": "UserDeleted",
+  "namespace": "com.mariuszilinskas.streamix.contracts.kafka.user",
   "fields": [
     {"name": "eventId",      "type": {"type": "string", "logicalType": "uuid"}},
     {"name": "eventVersion", "type": "string"},

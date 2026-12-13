@@ -1,10 +1,10 @@
 rootProject.name = 'streamix-libraries'
 
+include 'streamix-contracts-grpc'
+include 'streamix-contracts-kafka'
+include 'streamix-contracts-rabbitmq'
 include 'streamix-cryptography'
 include 'streamix-data-masking'
-//include 'streamix-event-contracts-grpc'
-include 'streamix-event-contracts-kafka'
-//include 'streamix-event-contracts-rabbitmq'
 include 'streamix-messaging-core'
 include 'streamix-messaging-kafka'
 include 'streamix-messaging-rabbitmq'

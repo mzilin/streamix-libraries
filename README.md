@@ -15,9 +15,11 @@ For a complete system overview and links to all microservices, please refer to t
 * [Introduction](#introduction)
 * [Technology Stack](#technology-stack)
 * [Packages](#packages)
+  * [streamix-contracts-grpc](#streamix-contracts-grpc)
+  * [streamix-contracts-kafka](#streamix-contracts-kafka)
+  * [streamix-contracts-rabbitmq](#streamix-contracts-rabbitmq)
   * [streamix-cryptography](#streamix-cryptography)
   * [streamix-data-masking](#streamix-data-masking)
-  * [streamix-event-contracts-kafka](#streamix-event-contracts-kafka)
   * [streamix-messaging-core](#streamix-messaging-core)
   * [streamix-messaging-kafka](#streamix-messaging-kafka)
   * [streamix-messaging-rabbitmq](#streamix-messaging-rabbitmq)
@@ -51,6 +53,120 @@ Each library is independently usable — services only include the modules they 
 
 
 ## Packages
+
+### streamix-contracts-grpc
+
+Shared library that provides Proto-generated gRPC service stubs and message types for all inter-service gRPC calls in the Streamix platform. Services import this library to get type-safe request and response classes — no local proto duplication, no drift between callers and servers.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-contracts-grpc'
+```
+
+No auto-configuration. The library exposes generated Java classes only; channel and stub wiring is the service's responsibility.
+
+#### Services
+
+| Service               | RPC Methods                                                     | Server                    | Callers                                           |
+|-----------------------|-----------------------------------------------------------------|---------------------------|---------------------------------------------------|
+| `UserService`         | `GetAuthDetailsByEmail`, `GetAuthDetailsByUserId`, `GetUser`    | `streamix-users-account`  | `streamix-auth-identity`, `streamix-auth-session` |
+| `RegistrationService` | `RegisterUser`                                                  | `streamix-users-account`  | `streamix-auth-identity`                          |
+| `PasswordService`     | `VerifyPassword`                                                | `streamix-auth-identity`  | `streamix-users-account`                          |
+| `TokenService`        | `IssueTokens`                                                   | `streamix-auth-session`   | `streamix-auth-identity`                          |
+
+Shared enum types (`UserRole`, `UserAuthority`, `UserStatus`) are defined in `com.mariuszilinskas.streamix.contracts.grpc.common` and imported by any service-level message that references them.
+
+#### Usage
+
+Use the generated builder API to construct requests and parse responses:
+
+```java
+IssueTokensRequest request = IssueTokensRequest.newBuilder()
+        .setUserId(userId.toString())
+        .addRoles(UserRole.USER_ROLE_USER)
+        .addAuthorities(UserAuthority.USER_AUTHORITY_MANAGE_SETTINGS)
+        .setStatus(UserStatus.USER_STATUS_ACTIVE)
+        .build();
+```
+
+---
+
+### streamix-contracts-kafka
+
+Shared library that provides Avro-generated event contract classes for all Kafka topics in the Streamix platform. Services produce and consume these types directly — no local schema duplication, no drift between producers and consumers.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-contracts-kafka'
+```
+
+No auto-configuration. The library exposes generated Java classes only; wiring is the service's responsibility.
+
+#### Events
+
+| Class                        | Published by          | Fields                                                    |
+|------------------------------|-----------------------|-----------------------------------------------------------|
+| `UserRegistered`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
+| `UserEmailyVerified`  | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
+| `UserDeletionRequested` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+| `UserDeleted`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
+
+All events share the same envelope fields (`eventId` UUID, `eventVersion` string, `occurredAt` timestamp-millis) and are defined as Avro schemas (`.avsc`) under `src/main/avro/`. Java classes are generated at build time by the [Avro Gradle plugin](https://github.com/davidmc24/gradle-avro-plugin).
+
+#### Usage
+
+Use the generated classes directly when building or consuming Kafka messages:
+
+```java
+UserRegistered event = UserRegistered.newBuilder()
+        .setEventId(UUID.randomUUID().toString())
+        .setEventVersion("1.0")
+        .setOccurredAt(Instant.now().toEpochMilli())
+        .setUserId(user.getId().toString())
+        .setEmail(user.getEmail())
+        .setFirstName(user.getFirstName())
+        .setLastName(user.getLastName())
+        .setCountry(user.getCountry())
+        .build();
+```
+
+---
+
+### streamix-contracts-rabbitmq
+
+Shared library that provides typed Java record classes for all RabbitMQ messages in the Streamix platform. Services produce and consume these types directly — no local message duplication, no drift between producers and consumers.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-contracts-rabbitmq'
+```
+
+No auto-configuration. The library exposes Java records only; exchange, queue, and binding configuration is the service's responsibility.
+
+#### Messages
+
+| Class                        | Published by              | Fields                                                              |
+|------------------------------|---------------------------|---------------------------------------------------------------------|
+| `WelcomeEmailRequested`      | `streamix-auth-identity`  | `userId`, `firstName`, `email`                                      |
+| `VerificationEmailRequested` | `streamix-auth-identity`  | `userId`, `firstName`, `email`, `verificationToken`                 |
+| `PasswordResetEmailRequested`| `streamix-auth-identity`  | `userId`, `firstName`, `email`, `resetToken`                        |
+
+All messages are plain Java records serialized via Jackson JSON. No schema definition files — the record structure is the contract.
+
+#### Usage
+
+Construct the record and pass it to your outbox service or `RabbitTemplate`:
+
+```java
+VerificationEmailRequested message = new VerificationEmailRequested(
+        user.getId(),
+        user.getFirstName(),
+        user.getEmail(),
+        verificationToken
+);
+```
+
+---
 
 ### streamix-cryptography
 
@@ -169,47 +285,6 @@ logger.info("Received: {}", request.getLoggable());
 #### Overriding a bean
 
 The default `MaskingServiceImpl` bean is guarded with `@ConditionalOnMissingBean`. Register your own `MaskingService` bean to replace it.
-
----
-
-### streamix-event-contracts-kafka
-
-Shared library that provides Avro-generated event contract classes for all Kafka topics in the Streamix platform. Services produce and consume these types directly — no local schema duplication, no drift between producers and consumers.
-
-**Artifact:**
-```groovy
-implementation 'com.mariuszilinskas.streamix:streamix-event-contracts-kafka'
-```
-
-No auto-configuration. The library exposes generated Java classes only; wiring is the service's responsibility.
-
-#### Events
-
-| Class                        | Published by          | Fields                                                    |
-|------------------------------|-----------------------|-----------------------------------------------------------|
-| `UserRegisteredEvent`        | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email`, `firstName`, `lastName`, `country` |
-| `IdentityVerifiedEvent`      | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`, `email` |
-| `UserDeletionRequestedEvent` | `streamix-auth-identity`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
-| `UserDeletedEvent`           | `streamix-users-account`     | `eventId`, `eventVersion`, `occurredAt`, `userId`         |
-
-All events share the same envelope fields (`eventId` UUID, `eventVersion` string, `occurredAt` timestamp-millis) and are defined as Avro schemas (`.avsc`) under `src/main/avro/`. Java classes are generated at build time by the [Avro Gradle plugin](https://github.com/davidmc24/gradle-avro-plugin).
-
-#### Usage
-
-Use the generated classes directly when building or consuming Kafka messages:
-
-```java
-UserRegisteredEvent event = UserRegisteredEvent.newBuilder()
-        .setEventId(UUID.randomUUID().toString())
-        .setEventVersion("1.0")
-        .setOccurredAt(Instant.now().toEpochMilli())
-        .setUserId(user.getId().toString())
-        .setEmail(user.getEmail())
-        .setFirstName(user.getFirstName())
-        .setLastName(user.getLastName())
-        .setCountry(user.getCountry())
-        .build();
-```
 
 ---
 
@@ -751,9 +826,11 @@ Maven Local publishes artifacts to `~/.m2/repository/` on your machine. It is us
 
 **Publish a single package:**
 ```bash
+./gradlew :streamix-contracts-grpc:publishToMavenLocal
+./gradlew :streamix-contracts-kafka:publishToMavenLocal
+./gradlew :streamix-contracts-rabbitmq:publishToMavenLocal
 ./gradlew :streamix-cryptography:publishToMavenLocal
 ./gradlew :streamix-data-masking:publishToMavenLocal
-./gradlew :streamix-event-contracts-kafka:publishToMavenLocal
 ./gradlew :streamix-messaging-core:publishToMavenLocal
 ./gradlew :streamix-messaging-kafka:publishToMavenLocal
 ./gradlew :streamix-messaging-rabbitmq:publishToMavenLocal
@@ -792,9 +869,11 @@ export GITHUB_TOKEN=<your-github-token>
 
 **3. Publish a single package:**
 ```bash
+./gradlew :streamix-contracts-grpc:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-contracts-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-contracts-rabbitmq:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-cryptography:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-data-masking:publishMavenJavaPublicationToGitHubPackagesRepository
-./gradlew :streamix-event-contracts-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-core:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-rabbitmq:publishMavenJavaPublicationToGitHubPackagesRepository
@@ -843,9 +922,11 @@ export CODE_ARTIFACT_TOKEN=$(aws codeartifact get-authorization-token \
 
 **3. Publish a single package:**
 ```bash
+./gradlew :streamix-contracts-grpc:publish
+./gradlew :streamix-contracts-kafka:publish
+./gradlew :streamix-contracts-rabbitmq:publish
 ./gradlew :streamix-cryptography:publish
 ./gradlew :streamix-data-masking:publish
-./gradlew :streamix-event-contracts-kafka:publish
 ./gradlew :streamix-messaging-core:publish
 ./gradlew :streamix-messaging-kafka:publish
 ./gradlew :streamix-messaging-rabbitmq:publish
@@ -883,9 +964,11 @@ Each subproject has its own test suite. To run all tests:
 To run tests for a specific package:
 
 ```bash
+./gradlew :streamix-contracts-grpc:test
+./gradlew :streamix-contracts-kafka:test
+./gradlew :streamix-contracts-rabbitmq:test
 ./gradlew :streamix-cryptography:test
 ./gradlew :streamix-data-masking:test
-./gradlew :streamix-event-contracts-kafka:test
 ./gradlew :streamix-messaging-core:test
 ./gradlew :streamix-messaging-kafka:test
 ./gradlew :streamix-messaging-rabbitmq:test

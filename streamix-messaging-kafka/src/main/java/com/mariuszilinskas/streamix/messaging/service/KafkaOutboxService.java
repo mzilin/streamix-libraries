@@ -5,9 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.repository.OutboxEventRepositoryBase;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import org.apache.avro.io.EncoderFactory;
+import org.apache.avro.io.JsonEncoder;
+import org.apache.avro.specific.SpecificDatumWriter;
+import org.apache.avro.specific.SpecificRecord;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.time.Clock;
 import java.time.Instant;
@@ -54,7 +60,7 @@ public abstract class KafkaOutboxService<T extends AbstractOutboxEvent> extends 
                 "Kafka Avro serializer returned null"
         );
 
-        JsonNode payloadJson = objectMapper.valueToTree(payload);
+        JsonNode payloadJson = toJsonNode(payload);
         int schemaId = extractSchemaId(payloadBytes);
 
         T event = createKafkaEvent(
@@ -68,6 +74,21 @@ public abstract class KafkaOutboxService<T extends AbstractOutboxEvent> extends 
         );
 
         repository.save(event);
+    }
+
+    private JsonNode toJsonNode(Object payload) {
+        if (payload instanceof SpecificRecord record) {
+            try {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                JsonEncoder encoder = EncoderFactory.get().jsonEncoder(record.getSchema(), out);
+                new SpecificDatumWriter<>(record.getSchema()).write(record, encoder);
+                encoder.flush();
+                return objectMapper.readTree(out.toByteArray());
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to convert Avro record to JSON", e);
+            }
+        }
+        return objectMapper.valueToTree(payload);
     }
 
     private int extractSchemaId(byte[] payloadBytes) {
