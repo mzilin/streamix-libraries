@@ -785,7 +785,7 @@ No `@EnableXxx` annotation is required. Both beans are registered automatically 
 ```yaml
 security:
   inbound-keys:
-    gateway: ${GATEWAY_API_KEY}       # named inbound clients
+    service-a: ${SERVICE_A_API_KEY}   # named inbound clients
   outbound-keys:
     service-b: ${SERVICE_B_API_KEY}   # named outbound services
 ```
