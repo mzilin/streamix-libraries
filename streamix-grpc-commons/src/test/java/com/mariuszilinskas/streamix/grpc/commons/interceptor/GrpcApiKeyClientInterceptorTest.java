@@ -65,6 +65,26 @@ class GrpcApiKeyClientInterceptorTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void replacesExistingMetadataKeys() {
+        when(outboundApiKeyService.getApiKey(TARGET_SERVICE)).thenReturn(API_KEY);
+        when(channel.newCall(any(), any())).thenReturn(clientCall);
+
+        var interceptor = new GrpcApiKeyClientInterceptor(TARGET_SERVICE, securityProperties, outboundApiKeyService);
+
+        MethodDescriptor<Object, Object> method = mock(MethodDescriptor.class);
+        ClientCall<Object, Object> call = interceptor.interceptCall(method, CallOptions.DEFAULT, channel);
+
+        Metadata headers = new Metadata();
+        headers.put(SERVICE_NAME_KEY, "stale-service");
+        headers.put(API_KEY_KEY, "stale-key");
+        call.start(mock(ClientCall.Listener.class), headers);
+
+        assertThat(headers.getAll(SERVICE_NAME_KEY)).containsExactly(CALLER_SERVICE);
+        assertThat(headers.getAll(API_KEY_KEY)).containsExactly(API_KEY);
+    }
+
+    @Test
     void throwsAtConstructionWhenServiceNameIsNull() {
         SecurityProperties noName = new SecurityProperties(null, Map.of(), Map.of());
         assertThatThrownBy(() -> new GrpcApiKeyClientInterceptor(TARGET_SERVICE, noName, outboundApiKeyService))
@@ -81,10 +101,18 @@ class GrpcApiKeyClientInterceptorTest {
     }
 
     @Test
-    void throwsAtConstructionWhenOutboundKeyIsMissing() {
+    @SuppressWarnings("unchecked")
+    void throwsAtCallTimeWhenOutboundKeyIsMissing() {
         when(outboundApiKeyService.getApiKey(TARGET_SERVICE))
                 .thenThrow(new IllegalStateException("No outbound API key configured for service: " + TARGET_SERVICE));
-        assertThatThrownBy(() -> new GrpcApiKeyClientInterceptor(TARGET_SERVICE, securityProperties, outboundApiKeyService))
+        when(channel.newCall(any(), any())).thenReturn(clientCall);
+
+        var interceptor = new GrpcApiKeyClientInterceptor(TARGET_SERVICE, securityProperties, outboundApiKeyService);
+
+        MethodDescriptor<Object, Object> method = mock(MethodDescriptor.class);
+        ClientCall<Object, Object> call = interceptor.interceptCall(method, CallOptions.DEFAULT, channel);
+
+        assertThatThrownBy(() -> call.start(mock(ClientCall.Listener.class), new Metadata()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

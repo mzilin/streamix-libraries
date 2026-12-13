@@ -15,8 +15,9 @@ import static com.mariuszilinskas.streamix.grpc.commons.interceptor.GrpcMetadata
 
 public final class GrpcApiKeyClientInterceptor implements ClientInterceptor {
 
+    private final String targetServiceName;
     private final String callerServiceName;
-    private final String apiKey;
+    private final OutboundApiKeyService outboundApiKeyService;
 
     public GrpcApiKeyClientInterceptor(
             String targetServiceName,
@@ -27,8 +28,9 @@ public final class GrpcApiKeyClientInterceptor implements ClientInterceptor {
         if (name == null || name.isBlank()) {
             throw new IllegalStateException("streamix.security.service-name must be configured");
         }
+        this.targetServiceName = targetServiceName;
         this.callerServiceName = name;
-        this.apiKey = outboundApiKeyService.getApiKey(targetServiceName);
+        this.outboundApiKeyService = outboundApiKeyService;
     }
 
     @Override
@@ -40,8 +42,10 @@ public final class GrpcApiKeyClientInterceptor implements ClientInterceptor {
         return new ForwardingClientCall.SimpleForwardingClientCall<>(next.newCall(method, callOptions)) {
             @Override
             public void start(Listener<RespT> responseListener, Metadata headers) {
+                headers.discardAll(SERVICE_NAME_KEY);
+                headers.discardAll(API_KEY_KEY);
                 headers.put(SERVICE_NAME_KEY, callerServiceName);
-                headers.put(API_KEY_KEY, apiKey);
+                headers.put(API_KEY_KEY, outboundApiKeyService.getApiKey(targetServiceName));
                 super.start(responseListener, headers);
             }
         };
