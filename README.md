@@ -20,6 +20,7 @@ For a complete system overview and links to all microservices, please refer to t
   * [streamix-contracts-rabbitmq](#streamix-contracts-rabbitmq)
   * [streamix-cryptography](#streamix-cryptography)
   * [streamix-data-masking](#streamix-data-masking)
+  * [streamix-grpc-commons](#streamix-grpc-commons)
   * [streamix-messaging-core](#streamix-messaging-core)
   * [streamix-messaging-kafka](#streamix-messaging-kafka)
   * [streamix-messaging-rabbitmq](#streamix-messaging-rabbitmq)
@@ -285,6 +286,77 @@ logger.info("Received: {}", request.getLoggable());
 #### Overriding a bean
 
 The default `MaskingServiceImpl` bean is guarded with `@ConditionalOnMissingBean`. Register your own `MaskingService` bean to replace it.
+
+---
+
+### streamix-grpc-commons
+
+Shared library that provides gRPC API key interceptors for service-to-service authentication. Services explicitly wire these interceptors per channel — there is no auto-configuration.
+
+**Artifact:**
+```groovy
+implementation 'com.mariuszilinskas.streamix:streamix-grpc-commons'
+```
+
+No `@EnableXxx` annotation is required. Interceptors are plain classes that services instantiate and register explicitly in their own `@Configuration`.
+
+#### What it provides
+
+| Class                         | Type                | Purpose                                                                   |
+|-------------------------------|---------------------|---------------------------------------------------------------------------|
+| `GrpcApiKeyClientInterceptor` | `ClientInterceptor` | Attaches `x-service-name` and `x-api-key` metadata to every outbound call |
+| `GrpcApiKeyServerInterceptor` | `ServerInterceptor` | Validates `x-service-name` and `x-api-key` on every inbound call          |
+
+Metadata key names are taken from `Headers.SERVICE_NAME_HEADER` and `Headers.API_KEY_HEADER` (from `streamix-web-commons`), keeping them consistent with the HTTP layer.
+
+#### Configuration
+
+Uses the same `streamix.security` block as `streamix-security`:
+
+```yaml
+streamix:
+  security:
+    service-name: my-service
+    inbound-keys:
+      calling-service: ${CALLING_SERVICE_API_KEY}
+    outbound-keys:
+      target-service: ${MY_SERVICE_TO_TARGET_SERVICE_API_KEY}
+```
+
+Each key in `inbound-keys` names a caller permitted to reach this service. Each key in `outbound-keys` names a downstream service this service calls via gRPC.
+
+#### Usage
+
+**1. Register the server interceptor as a `@Bean`.** Spring Boot auto-detects all `ServerInterceptor` beans and applies them globally:
+
+```java
+@Bean
+public GrpcApiKeyServerInterceptor grpcApiKeyServerInterceptor() {
+    return new GrpcApiKeyServerInterceptor(inboundApiKeyService);
+}
+```
+
+**2. Register a `GrpcChannelBuilderCustomizer` for each outbound gRPC channel**, adding the client interceptor after the observability interceptor:
+
+```java
+@Bean
+GrpcChannelBuilderCustomizer<?> targetServiceChannelCustomizer() {
+    var security = new GrpcApiKeyClientInterceptor("target-service", securityProperties, outboundApiKeyService);
+    return GrpcChannelBuilderCustomizer.matching("target-service",
+            builder -> builder.intercept(observabilityInterceptor, security));
+}
+```
+
+The channel name passed to `matching()` must match the key under `spring.grpc.client.channel` in `application.yml`.
+
+#### Interceptor ordering
+
+| Layer  | Order            | Interceptors (outermost → innermost) |
+|--------|------------------|--------------------------------------|
+| Client | left → right     | observability → security             |
+| Server | `@Order(1)` wins | security first, then observability   |
+
+`GrpcApiKeyServerInterceptor` carries `@Order(1)` so unauthenticated requests are rejected before any trace data is emitted.
 
 ---
 
@@ -831,6 +903,7 @@ Maven Local publishes artifacts to `~/.m2/repository/` on your machine. It is us
 ./gradlew :streamix-contracts-rabbitmq:publishToMavenLocal
 ./gradlew :streamix-cryptography:publishToMavenLocal
 ./gradlew :streamix-data-masking:publishToMavenLocal
+./gradlew :streamix-grpc-commons:publishToMavenLocal
 ./gradlew :streamix-messaging-core:publishToMavenLocal
 ./gradlew :streamix-messaging-kafka:publishToMavenLocal
 ./gradlew :streamix-messaging-rabbitmq:publishToMavenLocal
@@ -874,6 +947,7 @@ export GITHUB_TOKEN=<your-github-token>
 ./gradlew :streamix-contracts-rabbitmq:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-cryptography:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-data-masking:publishMavenJavaPublicationToGitHubPackagesRepository
+./gradlew :streamix-grpc-commons:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-core:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-rabbitmq:publishMavenJavaPublicationToGitHubPackagesRepository
@@ -927,6 +1001,7 @@ export CODE_ARTIFACT_TOKEN=$(aws codeartifact get-authorization-token \
 ./gradlew :streamix-contracts-rabbitmq:publish
 ./gradlew :streamix-cryptography:publish
 ./gradlew :streamix-data-masking:publish
+./gradlew :streamix-grpc-commons:publish
 ./gradlew :streamix-messaging-core:publish
 ./gradlew :streamix-messaging-kafka:publish
 ./gradlew :streamix-messaging-rabbitmq:publish
@@ -969,6 +1044,7 @@ To run tests for a specific package:
 ./gradlew :streamix-contracts-rabbitmq:test
 ./gradlew :streamix-cryptography:test
 ./gradlew :streamix-data-masking:test
+./gradlew :streamix-grpc-commons:test
 ./gradlew :streamix-messaging-core:test
 ./gradlew :streamix-messaging-kafka:test
 ./gradlew :streamix-messaging-rabbitmq:test
