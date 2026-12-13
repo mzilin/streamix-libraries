@@ -1,4 +1,4 @@
-package com.mariuszilinskas.streamix.events.rabbitmq;
+package com.mariuszilinskas.streamix.contracts.rabbitmq.email;
 
 import java.util.UUID;
 

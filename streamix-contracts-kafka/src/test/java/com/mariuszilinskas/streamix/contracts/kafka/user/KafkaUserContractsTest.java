@@ -1,5 +1,9 @@
-package com.mariuszilinskas.streamix.contracts.kafka;
+package com.mariuszilinskas.streamix.contracts.kafka.user;
 
+import com.mariuszilinskas.streamix.contracts.kafka.UserDeleted;
+import com.mariuszilinskas.streamix.contracts.kafka.UserDeletionRequested;
+import com.mariuszilinskas.streamix.contracts.kafka.UserEmailVerified;
+import com.mariuszilinskas.streamix.contracts.kafka.UserRegistered;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -10,11 +14,11 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class KafkaEventContractsTest {
+class KafkaUserContractsTest {
 
     @BeforeAll
     static void trustAvroPackage() {
-        System.setProperty("org.apache.avro.SERIALIZABLE_PACKAGES", "com.mariuszilinskas.streamix.contracts.kafka");
+        System.setProperty("org.apache.avro.SERIALIZABLE_PACKAGES", "com.mariuszilinskas.streamix.contracts.kafka.user");
     }
 
     private static final UUID EVENT_ID = UUID.randomUUID();

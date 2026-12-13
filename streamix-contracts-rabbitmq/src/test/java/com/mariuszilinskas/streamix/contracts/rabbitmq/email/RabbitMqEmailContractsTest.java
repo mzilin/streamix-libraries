@@ -1,5 +1,4 @@
-
-package com.mariuszilinskas.streamix.events.rabbitmq;
+package com.mariuszilinskas.streamix.contracts.rabbitmq.email;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,7 +9,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-class RabbitMqEventContractsTest {
+class RabbitMqEmailContractsTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
