@@ -302,10 +302,11 @@ No `@EnableXxx` annotation is required. Interceptors are plain classes that serv
 
 #### What it provides
 
-| Class                         | Type                | Purpose                                                                   |
-|-------------------------------|---------------------|---------------------------------------------------------------------------|
-| `GrpcApiKeyClientInterceptor` | `ClientInterceptor` | Attaches `x-service-name` and `x-api-key` metadata to every outbound call |
-| `GrpcApiKeyServerInterceptor` | `ServerInterceptor` | Validates `x-service-name` and `x-api-key` on every inbound call          |
+| Class                                | Type                 | Purpose                                                                   |
+|--------------------------------------|----------------------|---------------------------------------------------------------------------|
+| `GrpcApiKeyClientInterceptor`        | `ClientInterceptor`  | Attaches `x-service-name` and `x-api-key` metadata to every outbound call |
+| `GrpcApiKeyServerInterceptor`        | `ServerInterceptor`  | Validates `x-service-name` and `x-api-key` on every inbound call          |
+| `DiscoveryClientNameResolverProvider`| `NameResolverProvider` | Resolves `discovery:///service-name` channel targets via `DiscoveryClient` |
 
 Metadata key names are taken from `Headers.SERVICE_NAME_HEADER` and `Headers.API_KEY_HEADER` (from `streamix-web-commons`), keeping them consistent with the HTTP layer.
 
@@ -325,7 +326,7 @@ streamix:
 
 Each key in `inbound-keys` names a caller permitted to reach this service. Each key in `outbound-keys` names a downstream service this service calls via gRPC.
 
-#### Usage
+#### Interceptor usage
 
 **1. Register the server interceptor as a `@Bean`.** Spring Boot auto-detects all `ServerInterceptor` beans and applies them globally:
 
@@ -357,6 +358,42 @@ The channel name passed to `matching()` must match the key under `spring.grpc.cl
 | Server | `@Order(1)` wins | security first, then observability   |
 
 `GrpcApiKeyServerInterceptor` carries `@Order(1)` so unauthenticated requests are rejected before any trace data is emitted.
+
+#### Discovery resolver
+
+`DiscoveryClientNameResolverProvider` is registered automatically via Spring Boot auto-configuration whenever `DiscoveryClient` (from `spring-cloud-commons`) is on the classpath. No explicit wiring is required.
+
+The provider registers with gRPC at **priority 10** (above all gRPC built-ins), making `discovery` the default scheme. This means bare channel names resolve automatically — no explicit `target:` property is needed:
+
+```yaml
+spring:
+  grpc:
+    client:
+      channel:
+        users-account: {}   # channel name is the Eureka service ID (spring.application.name)
+```
+
+The resolver reads the gRPC port from the `gRPC_port` Eureka instance metadata key. Register it in each service's `application.yml`:
+
+```yaml
+eureka:
+  instance:
+    metadata-map:
+      gRPC_port: ${spring.grpc.server.port}
+```
+
+If `gRPC_port` is absent the instance's registered HTTP port is used as fallback.
+
+Channels that still need a static address can override per-channel with an explicit scheme:
+
+```yaml
+spring:
+  grpc:
+    client:
+      channel:
+        some-external-service:
+          target: static://10.0.0.1:9090
+```
 
 ---
 
