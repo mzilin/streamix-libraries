@@ -1,9 +1,5 @@
 package com.mariuszilinskas.streamix.contracts.kafka.user;
 
-import com.mariuszilinskas.streamix.contracts.kafka.UserDeleted;
-import com.mariuszilinskas.streamix.contracts.kafka.UserDeletionRequested;
-import com.mariuszilinskas.streamix.contracts.kafka.UserEmailVerified;
-import com.mariuszilinskas.streamix.contracts.kafka.UserRegistered;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
