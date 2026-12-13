@@ -1,4 +1,5 @@
 dependencies {
+    // Streamix
     api project(':streamix-messaging-core')
 
     // Spring Boot
