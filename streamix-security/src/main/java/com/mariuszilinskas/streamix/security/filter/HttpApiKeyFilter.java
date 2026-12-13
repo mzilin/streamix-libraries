@@ -1,6 +1,6 @@
 package com.mariuszilinskas.streamix.security.filter;
 
-import com.mariuszilinskas.streamix.security.properties.SecurityProperties;
+import com.mariuszilinskas.streamix.security.service.InboundApiKeyService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,16 +10,15 @@ import org.jspecify.annotations.NullMarked;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
 import static com.mariuszilinskas.streamix.web.constant.Headers.API_KEY_HEADER;
+import static com.mariuszilinskas.streamix.web.constant.Headers.SERVICE_NAME_HEADER;
 
 @NullMarked
 @RequiredArgsConstructor
-public class ApiKeyFilter extends OncePerRequestFilter {
+public class HttpApiKeyFilter extends OncePerRequestFilter {
 
-    private final SecurityProperties securityProperties;
+    private final InboundApiKeyService inboundApiKeyService;
 
     @Override
     protected void doFilterInternal(
@@ -27,34 +26,15 @@ public class ApiKeyFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        String callerServiceName = request.getHeader(SERVICE_NAME_HEADER);
         String providedKey = request.getHeader(API_KEY_HEADER);
 
-        if (providedKey == null || !isValidApiKey(providedKey)) {
+        if (!inboundApiKeyService.isValidApiKey(callerServiceName, providedKey)) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private boolean isValidApiKey(String providedKey) {
-        if (providedKey.isBlank()) {
-            return false;
-        }
-
-        byte[] providedBytes = providedKey.getBytes(StandardCharsets.UTF_8);
-        boolean valid = false;
-
-        for (String expectedKey : securityProperties.inboundKeys().values()) {
-            if (expectedKey.isBlank()) {
-                continue;
-            }
-
-            byte[] expectedBytes = expectedKey.getBytes(StandardCharsets.UTF_8);
-            valid |= MessageDigest.isEqual(expectedBytes, providedBytes);
-        }
-
-        return valid;
     }
 
 }
