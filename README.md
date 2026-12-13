@@ -15,9 +15,9 @@ For a complete system overview and links to all microservices, please refer to t
 * [Introduction](#introduction)
 * [Technology Stack](#technology-stack)
 * [Packages](#packages)
+  * [streamix-contracts-kafka](#streamix-contracts-kafka)
   * [streamix-cryptography](#streamix-cryptography)
   * [streamix-data-masking](#streamix-data-masking)
-  * [streamix-event-contracts-kafka](#streamix-event-contracts-kafka)
   * [streamix-messaging-core](#streamix-messaging-core)
   * [streamix-messaging-kafka](#streamix-messaging-kafka)
   * [streamix-messaging-rabbitmq](#streamix-messaging-rabbitmq)
@@ -172,13 +172,13 @@ The default `MaskingServiceImpl` bean is guarded with `@ConditionalOnMissingBean
 
 ---
 
-### streamix-event-contracts-kafka
+### streamix-contracts-kafka
 
 Shared library that provides Avro-generated event contract classes for all Kafka topics in the Streamix platform. Services produce and consume these types directly — no local schema duplication, no drift between producers and consumers.
 
 **Artifact:**
 ```groovy
-implementation 'com.mariuszilinskas.streamix:streamix-event-contracts-kafka'
+implementation 'com.mariuszilinskas.streamix:streamix-contracts-kafka'
 ```
 
 No auto-configuration. The library exposes generated Java classes only; wiring is the service's responsibility.
@@ -751,9 +751,9 @@ Maven Local publishes artifacts to `~/.m2/repository/` on your machine. It is us
 
 **Publish a single package:**
 ```bash
+./gradlew :streamix-contracts-kafka:publishToMavenLocal
 ./gradlew :streamix-cryptography:publishToMavenLocal
 ./gradlew :streamix-data-masking:publishToMavenLocal
-./gradlew :streamix-event-contracts-kafka:publishToMavenLocal
 ./gradlew :streamix-messaging-core:publishToMavenLocal
 ./gradlew :streamix-messaging-kafka:publishToMavenLocal
 ./gradlew :streamix-messaging-rabbitmq:publishToMavenLocal
@@ -792,9 +792,9 @@ export GITHUB_TOKEN=<your-github-token>
 
 **3. Publish a single package:**
 ```bash
+./gradlew :streamix-contracts-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-cryptography:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-data-masking:publishMavenJavaPublicationToGitHubPackagesRepository
-./gradlew :streamix-event-contracts-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-core:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-kafka:publishMavenJavaPublicationToGitHubPackagesRepository
 ./gradlew :streamix-messaging-rabbitmq:publishMavenJavaPublicationToGitHubPackagesRepository
@@ -843,9 +843,9 @@ export CODE_ARTIFACT_TOKEN=$(aws codeartifact get-authorization-token \
 
 **3. Publish a single package:**
 ```bash
+./gradlew :streamix-contracts-kafka:publish
 ./gradlew :streamix-cryptography:publish
 ./gradlew :streamix-data-masking:publish
-./gradlew :streamix-event-contracts-kafka:publish
 ./gradlew :streamix-messaging-core:publish
 ./gradlew :streamix-messaging-kafka:publish
 ./gradlew :streamix-messaging-rabbitmq:publish
@@ -883,9 +883,9 @@ Each subproject has its own test suite. To run all tests:
 To run tests for a specific package:
 
 ```bash
+./gradlew :streamix-contracts-kafka:test
 ./gradlew :streamix-cryptography:test
 ./gradlew :streamix-data-masking:test
-./gradlew :streamix-event-contracts-kafka:test
 ./gradlew :streamix-messaging-core:test
 ./gradlew :streamix-messaging-kafka:test
 ./gradlew :streamix-messaging-rabbitmq:test
