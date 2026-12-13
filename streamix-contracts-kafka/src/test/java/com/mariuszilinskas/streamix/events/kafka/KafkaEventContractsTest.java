@@ -1,4 +1,4 @@
-package com.mariuszilinskas.streamix.events.kafka;
+package com.mariuszilinskas.streamix.contracts.kafka;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ class KafkaEventContractsTest {
 
     @BeforeAll
     static void trustAvroPackage() {
-        System.setProperty("org.apache.avro.SERIALIZABLE_PACKAGES", "com.mariuszilinskas.streamix.events.kafka");
+        System.setProperty("org.apache.avro.SERIALIZABLE_PACKAGES", "com.mariuszilinskas.streamix.contracts.kafka");
     }
 
     private static final UUID EVENT_ID = UUID.randomUUID();
