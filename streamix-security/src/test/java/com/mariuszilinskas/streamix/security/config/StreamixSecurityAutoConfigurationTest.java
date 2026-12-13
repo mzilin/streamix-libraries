@@ -1,8 +1,10 @@
 package com.mariuszilinskas.streamix.security.config;
 
-import com.mariuszilinskas.streamix.security.filter.ApiKeyFilter;
+import com.mariuszilinskas.streamix.security.filter.HttpApiKeyFilter;
 import com.mariuszilinskas.streamix.security.filter.RoleAuthenticationFilter;
 import com.mariuszilinskas.streamix.security.properties.SecurityProperties;
+import com.mariuszilinskas.streamix.security.service.InboundApiKeyService;
+import com.mariuszilinskas.streamix.security.service.InboundApiKeyServiceImpl;
 import com.mariuszilinskas.streamix.security.service.OutboundApiKeyServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -33,24 +35,24 @@ class StreamixSecurityAutoConfigurationTest {
                     ));
 
     @Test
-    void registersApiKeyFilterWhenInboundKeysAreConfigured() {
+    void registersHttpApiKeyFilterWhenInboundKeysAreConfigured() {
         contextRunner
                 .withPropertyValues("streamix.security.inbound-keys.gateway=dummy-api-key")
-                .run(context -> assertThat(context).hasSingleBean(ApiKeyFilter.class));
+                .run(context -> assertThat(context).hasSingleBean(HttpApiKeyFilter.class));
     }
 
     @Test
-    void registersApiKeyFilterWhenNoInboundKeysAreConfigured() {
+    void registersHttpApiKeyFilterWhenNoInboundKeysAreConfigured() {
         contextRunner
-                .run(context -> assertThat(context).hasSingleBean(ApiKeyFilter.class));
+                .run(context -> assertThat(context).hasSingleBean(HttpApiKeyFilter.class));
     }
 
     @Test
-    void doesNotRegisterApiKeyFilterWhenBeanAlreadyExists() {
+    void doesNotRegisterHttpApiKeyFilterWhenBeanAlreadyExists() {
         contextRunner
                 .withPropertyValues("streamix.security.inbound-keys.gateway=dummy-api-key")
-                .withBean(ApiKeyFilter.class, () -> new ApiKeyFilter(new SecurityProperties(null, null)))
-                .run(context -> assertThat(context).hasSingleBean(ApiKeyFilter.class));
+                .withBean(HttpApiKeyFilter.class, () -> new HttpApiKeyFilter(new InboundApiKeyServiceImpl(new SecurityProperties(null, null, null))))
+                .run(context -> assertThat(context).hasSingleBean(HttpApiKeyFilter.class));
     }
 
     @Test
@@ -70,8 +72,22 @@ class StreamixSecurityAutoConfigurationTest {
     void doesNotRegisterOutboundApiKeyServiceWhenBeanAlreadyExists() {
         contextRunner
                 .withPropertyValues("streamix.security.outbound-keys.service-b=dummy-outbound-key")
-                .withBean(OutboundApiKeyServiceImpl.class, () -> new OutboundApiKeyServiceImpl(new SecurityProperties(null, null)))
+                .withBean(OutboundApiKeyServiceImpl.class, () -> new OutboundApiKeyServiceImpl(new SecurityProperties(null, null, null)))
                 .run(context -> assertThat(context).hasSingleBean(OutboundApiKeyServiceImpl.class));
+    }
+
+    @Test
+    void registersInboundApiKeyService() {
+        contextRunner
+                .run(context -> assertThat(context).hasSingleBean(InboundApiKeyServiceImpl.class));
+    }
+
+    @Test
+    void doesNotRegisterInboundApiKeyServiceWhenBeanAlreadyExists() {
+        contextRunner
+                .withBean(InboundApiKeyService.class,
+                        () -> new InboundApiKeyServiceImpl(new SecurityProperties(null, null, null)))
+                .run(context -> assertThat(context).hasSingleBean(InboundApiKeyService.class));
     }
 
     @Test

@@ -1,8 +1,10 @@
 package com.mariuszilinskas.streamix.security.config;
 
-import com.mariuszilinskas.streamix.security.filter.ApiKeyFilter;
+import com.mariuszilinskas.streamix.security.filter.HttpApiKeyFilter;
 import com.mariuszilinskas.streamix.security.filter.RoleAuthenticationFilter;
 import com.mariuszilinskas.streamix.security.properties.SecurityProperties;
+import com.mariuszilinskas.streamix.security.service.InboundApiKeyService;
+import com.mariuszilinskas.streamix.security.service.InboundApiKeyServiceImpl;
 import com.mariuszilinskas.streamix.security.service.OutboundApiKeyServiceImpl;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -21,9 +23,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class StreamixSecurityAutoConfiguration {
 
     @Bean
-    @ConditionalOnMissingBean(ApiKeyFilter.class)
-    public ApiKeyFilter apiKeyFilter(SecurityProperties securityProperties) {
-        return new ApiKeyFilter(securityProperties);
+    @ConditionalOnMissingBean(HttpApiKeyFilter.class)
+    public HttpApiKeyFilter httpApiKeyFilter(InboundApiKeyService inboundApiKeyService) {
+        return new HttpApiKeyFilter(inboundApiKeyService);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(InboundApiKeyService.class)
+    public InboundApiKeyServiceImpl inboundApiKeyService(SecurityProperties securityProperties) {
+        return new InboundApiKeyServiceImpl(securityProperties);
     }
 
     @Bean
@@ -42,15 +50,15 @@ public class StreamixSecurityAutoConfiguration {
     @ConditionalOnMissingBean(SecurityFilterChain.class)
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            ApiKeyFilter apiKeyFilter,
+            HttpApiKeyFilter httpApiKeyFilter,
             RoleAuthenticationFilter roleAuthenticationFilter
     ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-                .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(roleAuthenticationFilter, ApiKeyFilter.class)
+                .addFilterBefore(httpApiKeyFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(roleAuthenticationFilter, HttpApiKeyFilter.class)
                 .build();
     }
 
