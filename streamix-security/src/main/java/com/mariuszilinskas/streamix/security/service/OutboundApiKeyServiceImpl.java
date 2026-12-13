@@ -26,9 +26,7 @@ public class OutboundApiKeyServiceImpl implements OutboundApiKeyService {
         String apiKey = securityProperties.outboundKeys().get(serviceName);
 
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalStateException(
-                    "No outbound API key configured for service: " + serviceName
-            );
+            throw new IllegalStateException("No outbound API key configured for service: " + serviceName);
         }
 
         return apiKey;

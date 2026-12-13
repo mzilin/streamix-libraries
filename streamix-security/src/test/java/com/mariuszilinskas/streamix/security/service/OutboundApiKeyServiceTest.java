@@ -14,7 +14,7 @@ class OutboundApiKeyServiceTest {
     private static final String SERVICE_NAME = "service-b";
     private static final String OUTBOUND_KEY = "outbound-secret";
 
-    private final SecurityProperties properties = new SecurityProperties(null, Map.of(SERVICE_NAME, OUTBOUND_KEY));
+    private final SecurityProperties properties = new SecurityProperties(null, null, Map.of(SERVICE_NAME, OUTBOUND_KEY));
     private final OutboundApiKeyServiceImpl service = new OutboundApiKeyServiceImpl(properties);
 
     @Test
@@ -37,7 +37,7 @@ class OutboundApiKeyServiceTest {
 
     @Test
     void applyThrowsWhenKeyIsBlank() {
-        SecurityProperties blankKeyProperties = new SecurityProperties(null, Map.of(SERVICE_NAME, "  "));
+        SecurityProperties blankKeyProperties = new SecurityProperties(null, null, Map.of(SERVICE_NAME, "  "));
         OutboundApiKeyServiceImpl blankKeyService = new OutboundApiKeyServiceImpl(blankKeyProperties);
         HttpHeaders headers = new HttpHeaders();
 
@@ -60,7 +60,7 @@ class OutboundApiKeyServiceTest {
 
     @Test
     void getApiKeyThrowsWhenKeyIsBlank() {
-        SecurityProperties blankKeyProperties = new SecurityProperties(null, Map.of(SERVICE_NAME, "  "));
+        SecurityProperties blankKeyProperties = new SecurityProperties(null, null, Map.of(SERVICE_NAME, "  "));
         OutboundApiKeyServiceImpl blankKeyService = new OutboundApiKeyServiceImpl(blankKeyProperties);
 
         assertThatThrownBy(() -> blankKeyService.getApiKey(SERVICE_NAME))

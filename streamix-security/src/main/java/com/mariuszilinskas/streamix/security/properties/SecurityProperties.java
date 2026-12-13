@@ -6,6 +6,7 @@ import java.util.Map;
 
 @ConfigurationProperties(prefix = "streamix.security")
 public record SecurityProperties(
+        String serviceName,
         Map<String, String> inboundKeys,
         Map<String, String> outboundKeys
 ) {
