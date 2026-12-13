@@ -6,6 +6,7 @@ import com.mariuszilinskas.streamix.messaging.exception.OutboxPublicationExcepti
 import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
 import com.mariuszilinskas.streamix.messaging.publisher.OutboxPublisher;
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
@@ -18,17 +19,13 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+@RequiredArgsConstructor
 public class RabbitMqOutboxPublisher implements OutboxPublisher {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final RabbitTemplate rabbitTemplate;
     private final long confirmTimeoutMs;
-
-    public RabbitMqOutboxPublisher(RabbitTemplate rabbitTemplate, long confirmTimeoutMs) {
-        this.rabbitTemplate = rabbitTemplate;
-        this.confirmTimeoutMs = confirmTimeoutMs;
-    }
 
     @Override
     public boolean supports(OutboxDestination destination) {

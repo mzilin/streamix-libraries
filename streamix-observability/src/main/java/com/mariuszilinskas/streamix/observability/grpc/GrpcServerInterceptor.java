@@ -8,6 +8,7 @@ import io.grpc.Metadata;
 import io.grpc.ServerCall;
 import io.grpc.ServerCallHandler;
 import io.grpc.ServerInterceptor;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 
@@ -15,15 +16,11 @@ import java.util.Map;
 
 import static com.mariuszilinskas.streamix.observability.grpc.GrpcMetadataKeys.*;
 
+@RequiredArgsConstructor
 public final class GrpcServerInterceptor implements ServerInterceptor {
 
     private final String serviceName;
     private final String environment;
-
-    public GrpcServerInterceptor(String serviceName, String environment) {
-        this.serviceName = serviceName;
-        this.environment = environment;
-    }
 
     @Override
     public <ReqT, RespT> ServerCall.Listener<ReqT> interceptCall(

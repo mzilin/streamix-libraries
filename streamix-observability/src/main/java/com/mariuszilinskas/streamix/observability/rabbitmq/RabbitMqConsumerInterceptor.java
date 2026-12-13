@@ -3,6 +3,7 @@ package com.mariuszilinskas.streamix.observability.rabbitmq;
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
 import com.mariuszilinskas.streamix.web.constant.Headers;
+import lombok.RequiredArgsConstructor;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.NonNull;
@@ -12,15 +13,11 @@ import org.springframework.amqp.core.Message;
 
 import java.util.Map;
 
+@RequiredArgsConstructor
 public final class RabbitMqConsumerInterceptor implements MethodInterceptor {
 
     private final String serviceName;
     private final String environment;
-
-    public RabbitMqConsumerInterceptor(String serviceName, String environment) {
-        this.serviceName = serviceName;
-        this.environment = environment;
-    }
 
     @Override
     public Object invoke(@NonNull MethodInvocation invocation) throws Throwable {

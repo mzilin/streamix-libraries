@@ -17,6 +17,7 @@ dependencies {
     compileOnly 'org.springframework.amqp:spring-rabbit'
     compileOnly 'org.springframework.boot:spring-boot-starter-kafka'
     compileOnly 'ch.qos.logback:logback-classic'
+    compileOnly 'org.projectlombok:lombok'
 
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

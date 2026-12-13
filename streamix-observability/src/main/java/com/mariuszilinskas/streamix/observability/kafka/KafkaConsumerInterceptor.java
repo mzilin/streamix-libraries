@@ -3,6 +3,7 @@ package com.mariuszilinskas.streamix.observability.kafka;
 import com.mariuszilinskas.streamix.observability.context.LogContext;
 import com.mariuszilinskas.streamix.observability.context.LogContextManager;
 import com.mariuszilinskas.streamix.web.constant.Headers;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
@@ -14,17 +15,13 @@ import org.springframework.kafka.listener.RecordInterceptor;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+@RequiredArgsConstructor
 public final class KafkaConsumerInterceptor implements RecordInterceptor<Object, Object> {
 
     private final ThreadLocal<Map<String, String>> previousContextHolder = new ThreadLocal<>();
 
     private final String serviceName;
     private final String environment;
-
-    public KafkaConsumerInterceptor(String serviceName, String environment) {
-        this.serviceName = serviceName;
-        this.environment = environment;
-    }
 
     @Override
     @NonNull

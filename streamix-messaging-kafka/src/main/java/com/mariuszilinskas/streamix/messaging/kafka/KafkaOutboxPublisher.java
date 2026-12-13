@@ -4,21 +4,18 @@ import com.mariuszilinskas.streamix.messaging.exception.OutboxPublicationExcepti
 import com.mariuszilinskas.streamix.messaging.model.AbstractOutboxEvent;
 import com.mariuszilinskas.streamix.messaging.model.OutboxDestination;
 import com.mariuszilinskas.streamix.messaging.publisher.OutboxPublisher;
+import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.core.KafkaTemplate;
 
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+@RequiredArgsConstructor
 public class KafkaOutboxPublisher implements OutboxPublisher {
 
     private final KafkaTemplate<String, byte[]> kafkaTemplate;
     private final long publishTimeoutMs;
-
-    public KafkaOutboxPublisher(KafkaTemplate<String, byte[]> kafkaTemplate, long publishTimeoutMs) {
-        this.kafkaTemplate = kafkaTemplate;
-        this.publishTimeoutMs = publishTimeoutMs;
-    }
 
     @Override
     public boolean supports(OutboxDestination destination) {
