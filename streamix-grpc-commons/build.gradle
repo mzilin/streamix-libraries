@@ -1,20 +1,17 @@
 dependencies {
     // Streamix
     implementation project(':streamix-security')
-
-    // Spring Boot
-    compileOnly 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation project(':streamix-web-commons')
 
     // Optional framework integrations
+    compileOnly 'io.grpc:grpc-api'
     compileOnly 'org.projectlombok:lombok'
-    compileOnly 'jakarta.annotation:jakarta.annotation-api'
 
     // Configuration
-    implementation 'io.grpc:grpc-stub'
-    implementation 'io.grpc:grpc-api'
     annotationProcessor 'org.projectlombok:lombok'
 
     // Testing
+    testImplementation 'io.grpc:grpc-api'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
