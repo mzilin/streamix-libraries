@@ -1,0 +1,37 @@
+syntax = "proto3";
+package streamix.user;
+option java_multiple_files = true;
+option java_package = "com.mariuszilinskas.streamix.contracts.grpc.user";
+
+import "common/user_types.proto";
+
+service UserService {
+  rpc GetAuthDetailsByEmail (GetAuthDetailsByEmailRequest) returns (AuthDetailsResponse);
+  rpc GetAuthDetailsByUserId (GetAuthDetailsByUserIdRequest) returns (AuthDetailsResponse);
+  rpc GetUser (GetUserRequest) returns (UserResponse);
+}
+
+message GetAuthDetailsByEmailRequest {
+  string email = 1;
+}
+
+message GetAuthDetailsByUserIdRequest {
+  string user_id = 1;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message AuthDetailsResponse {
+  string user_id = 1;
+  repeated streamix.common.UserRole roles = 2;
+  repeated streamix.common.UserAuthority authorities = 3;
+  streamix.common.UserStatus status = 4;
+}
+
+message UserResponse {
+  string first_name = 1;
+  string last_name = 2;
+  string email = 3;
+}
